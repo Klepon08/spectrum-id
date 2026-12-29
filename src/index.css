@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  /* Technical Editorial Light Mode — Base Palette */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+
+  /* Radio Service Category Accents */
+  --color-cat-cellular: #0284c7;
+  --color-cat-cellular-soft: #e0f2fe;
+  --color-cat-cellular-border: #7dd3fc;
+
+  --color-cat-iot: #059669;
+  --color-cat-iot-soft: #d1fae5;
+  --color-cat-iot-border: #6ee7b7;
+
+  --color-cat-broadcast: #d97706;
+  --color-cat-broadcast-soft: #fef3c7;
+  --color-cat-broadcast-border: #fcd34d;
+
+  --color-cat-satellite: #7c3aed;
+  --color-cat-satellite-soft: #ede9fe;
+  --color-cat-satellite-border: #c4b5fd;
+
+  --color-cat-aviation: #dc2626;
+  --color-cat-aviation-soft: #fee2e2;
+  --color-cat-aviation-border: #fca5a5;
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+}
+
+@utility rf-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
