@@ -1,38 +1,79 @@
-import {
-  BookOpen,
-  Calculator,
-  FileText,
-  GitCompareArrows,
-  Layers,
-  Search,
-} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { BandComparator } from './components/BandComparator';
+import { BandInspector } from './components/BandInspector';
 import { Header } from './components/Header';
+import { RfCalculator } from './components/RfCalculator';
+import { SearchFilterBar } from './components/SearchFilterBar';
+import { SpectrumRibbon } from './components/SpectrumRibbon';
+import { SPECTRUM_BANDS } from './data/spectrumBands';
+import { findMatchingBands } from './lib/rfMath';
+import type { LicenseType, ServiceCategory } from './types/spectrum';
 
-const CATEGORY_LEGEND = [
-  { label: 'Seluler (4G/5G)', dotClass: 'bg-cat-cellular' },
-  { label: 'Izin Kelas / IoT', dotClass: 'bg-cat-iot' },
-  { label: 'Penyiaran', dotClass: 'bg-cat-broadcast' },
-  { label: 'Satelit', dotClass: 'bg-cat-satellite' },
-  { label: 'Penerbangan / Maritim', dotClass: 'bg-cat-aviation' },
-] as const;
-
-const REGION_PLACEHOLDERS = [
-  { name: 'VHF', range: '30 – 300 MHz' },
-  { name: 'UHF', range: '300 MHz – 3 GHz' },
-  { name: 'SHF / Sub-6', range: '3 – 30 GHz' },
-  { name: 'mmWave', range: '24 – 30+ GHz' },
-] as const;
-
-const INSPECTOR_FIELDS = [
-  'Rentang Frekuensi',
-  'Lebar Pita',
-  'Skema Izin',
-  'Status Alokasi',
-  'Moda Dupleks / 3GPP',
-  'Konteks Indonesia',
-] as const;
+const DEFAULT_SELECTED_BAND_ID = 'cell-n28-700';
+const DEFAULT_COMPARE_BAND_B_ID = 'cell-n41-2600';
 
 export default function App() {
+  const [query, setQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<ServiceCategory | 'all'>(
+    'all',
+  );
+  const [licenseFilter, setLicenseFilter] = useState<LicenseType | 'all'>('all');
+  const [selectedBandId, setSelectedBandId] = useState<string>(
+    DEFAULT_SELECTED_BAND_ID,
+  );
+  const [compareBandAId, setCompareBandAId] = useState<string>(
+    DEFAULT_SELECTED_BAND_ID,
+  );
+  const [compareBandBId, setCompareBandBId] = useState<string>(
+    DEFAULT_COMPARE_BAND_B_ID,
+  );
+
+  const filteredBands = useMemo(
+    () =>
+      findMatchingBands(SPECTRUM_BANDS, query, categoryFilter, licenseFilter),
+    [query, categoryFilter, licenseFilter],
+  );
+
+  const matchedBandIds = useMemo(
+    () => new Set(filteredBands.map((band) => band.id)),
+    [filteredBands],
+  );
+
+  const isFilterActive =
+    query.trim().length > 0 ||
+    categoryFilter !== 'all' ||
+    licenseFilter !== 'all';
+
+  const selectedBand = useMemo(
+    () =>
+      SPECTRUM_BANDS.find((band) => band.id === selectedBandId) ??
+      filteredBands[0] ??
+      SPECTRUM_BANDS[0],
+    [selectedBandId, filteredBands],
+  );
+
+  const handleResetFilters = () => {
+    setQuery('');
+    setCategoryFilter('all');
+    setLicenseFilter('all');
+  };
+
+  const handleCompareBand = (bandId: string) => {
+    if (bandId === compareBandAId) {
+      setCompareBandBId(bandId);
+    } else {
+      setCompareBandAId(bandId);
+    }
+    const comparatorEl = document.getElementById('pembanding-pita');
+    comparatorEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleSwapCompareBands = () => {
+    setCompareBandAId(compareBandBId);
+    setCompareBandBId(compareBandAId);
+  };
+
   const handleOpenRegulationInfo = () => {
     const footerEl = document.getElementById('sumber-regulasi');
     footerEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -43,143 +84,37 @@ export default function App() {
       <Header onOpenRegulationInfo={handleOpenRegulationInfo} />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        {/* Placeholder Pencarian & Filter Cepat (Task 3.1) */}
-        <section
-          aria-labelledby="section-search-heading"
-          className="rounded-xl border border-border bg-surface p-4 sm:p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Search className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-              <h2
-                id="section-search-heading"
-                className="text-sm font-semibold text-ink"
-              >
-                Cek Frekuensi &amp; Filter Cepat
-              </h2>
-            </div>
-            <span className="rf-num text-[11px] text-ink-muted">
-              SearchFilterBar · Task 3.1
-            </span>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-dashed border-border bg-canvas px-4 py-3.5">
-            <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
-              Area pencarian frekuensi (contoh:{' '}
-              <span className="rf-num rounded border border-border bg-surface px-1.5 py-0.5 text-xs text-ink">
-                703 MHz
-              </span>
-              ,{' '}
-              <span className="rf-num rounded border border-border bg-surface px-1.5 py-0.5 text-xs text-ink">
-                2.4 GHz
-              </span>
-              ,{' '}
-              <span className="rf-num rounded border border-border bg-surface px-1.5 py-0.5 text-xs text-ink">
-                n41
-              </span>
-              ), filter kategori layanan, dan filter skema izin akan dipasang di
-              sini.
-            </p>
-          </div>
-        </section>
+        <SearchFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          categoryFilter={categoryFilter}
+          onCategoryChange={setCategoryFilter}
+          licenseFilter={licenseFilter}
+          onLicenseChange={setLicenseFilter}
+          matchedCount={filteredBands.length}
+          totalCount={SPECTRUM_BANDS.length}
+          onReset={handleResetFilters}
+        />
 
         {/* Grid Utama: Peta Spektrum (kiri) & Panel Detail Teknis (kanan) */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* Placeholder Peta Spektrum Interaktif (Task 3.2) */}
-          <section
-            aria-labelledby="section-ribbon-heading"
-            className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5 lg:col-span-7 xl:col-span-8"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                <h2
-                  id="section-ribbon-heading"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Peta Spektrum Interaktif
-                </h2>
-              </div>
-              <span className="rf-num text-[11px] text-ink-muted">
-                SpectrumRibbon · Task 3.2
-              </span>
-            </div>
+          <div className="min-w-0 lg:col-span-7 xl:col-span-8">
+            <SpectrumRibbon
+              allBands={SPECTRUM_BANDS}
+              matchedBandIds={matchedBandIds}
+              isFilterActive={isFilterActive}
+              selectedBandId={selectedBand.id}
+              onSelectBand={(band) => setSelectedBandId(band.id)}
+              onResetFilters={handleResetFilters}
+            />
+          </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-3">
-              {CATEGORY_LEGEND.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-1.5 text-xs text-ink-muted"
-                >
-                  <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-sm ${item.dotClass}`}
-                    aria-hidden="true"
-                  />
-                  <span>{item.label}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {REGION_PLACEHOLDERS.map((region) => (
-                <div
-                  key={region.name}
-                  className="rounded-lg border border-dashed border-border bg-canvas p-3.5"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold tracking-wide text-ink">
-                      {region.name}
-                    </span>
-                    <span className="rf-num text-[11px] text-ink-muted">
-                      {region.range}
-                    </span>
-                  </div>
-                  <div className="mt-3 h-10 rounded border border-border/70 bg-surface/70" />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Placeholder Panel Detail Teknis (Task 3.3) */}
-          <aside
-            aria-labelledby="section-inspector-heading"
-            className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5 lg:col-span-5 xl:col-span-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FileText
-                  className="h-4 w-4 text-ink-muted"
-                  aria-hidden="true"
-                />
-                <h2
-                  id="section-inspector-heading"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Panel Detail Teknis
-                </h2>
-              </div>
-              <span className="rf-num text-[11px] text-ink-muted">
-                BandInspector · Task 3.3
-              </span>
-            </div>
-
-            <p className="mt-2 text-xs text-ink-muted">
-              Pilih salah satu blok pada peta spektrum untuk melihat rincian
-              alokasi UL/DL, skema izin, dan konteks regulasi Indonesia.
-            </p>
-
-            <dl className="mt-4 divide-y divide-border rounded-lg border border-dashed border-border bg-canvas px-3.5">
-              {INSPECTOR_FIELDS.map((field) => (
-                <div
-                  key={field}
-                  className="flex items-center justify-between gap-3 py-2.5 text-xs"
-                >
-                  <dt className="text-ink-muted">{field}</dt>
-                  <dd className="rf-num text-ink-muted/70">—</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
+          <div className="min-w-0 lg:sticky lg:top-6 lg:col-span-5 xl:col-span-4">
+            <BandInspector
+              band={selectedBand}
+              onCompareBand={handleCompareBand}
+            />
+          </div>
         </div>
 
         {/* Section Bawah: Kalkulator RF & Pembanding 2 Pita */}
@@ -187,90 +122,17 @@ export default function App() {
           aria-label="Alat Analisis Propagasi RF"
           className="grid grid-cols-1 gap-6 lg:grid-cols-2"
         >
-          {/* Placeholder Kalkulator RF (Task 3.4) */}
-          <div className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Calculator
-                  className="h-4 w-4 text-ink-muted"
-                  aria-hidden="true"
-                />
-                <h2 className="text-sm font-semibold text-ink">
-                  Kalkulator RF (λ &amp; FSPL)
-                </h2>
-              </div>
-              <span className="rf-num text-[11px] text-ink-muted">
-                RfCalculator · Task 3.4
-              </span>
-            </div>
+          <RfCalculator selectedBand={selectedBand} />
 
-            <div className="mt-3 rounded-lg border border-dashed border-border bg-canvas p-4">
-              <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
-                Simulasi panjang gelombang (λ), Free-Space Path Loss (dB) pada
-                jarak <span className="rf-num text-ink">0,1–50 km</span>, dan
-                kurva redaman vs. jarak akan ditampilkan di bagian ini.
-              </p>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <p className="text-[11px] text-ink-muted">
-                    Panjang Gelombang
-                  </p>
-                  <p className="rf-num mt-1 text-sm font-medium text-ink-muted/70">
-                    — m
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <p className="text-[11px] text-ink-muted">FSPL</p>
-                  <p className="rf-num mt-1 text-sm font-medium text-ink-muted/70">
-                    — dB
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Placeholder Pembanding 2 Pita (Task 3.5) */}
-          <div className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <GitCompareArrows
-                  className="h-4 w-4 text-ink-muted"
-                  aria-hidden="true"
-                />
-                <h2 className="text-sm font-semibold text-ink">
-                  Pembanding 2 Pita
-                </h2>
-              </div>
-              <span className="rf-num text-[11px] text-ink-muted">
-                BandComparator · Task 3.5
-              </span>
-            </div>
-
-            <div className="mt-3 rounded-lg border border-dashed border-border bg-canvas p-4">
-              <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
-                Perbandingan berdampingan dua pita (mis.{' '}
-                <span className="rf-num text-ink">700 MHz</span> vs.{' '}
-                <span className="rf-num text-ink">2600 MHz</span>) untuk
-                melihat selisih redaman ruang bebas pada{' '}
-                <span className="rf-num text-ink">1 km</span> &amp;{' '}
-                <span className="rf-num text-ink">5 km</span> serta trade-off
-                cakupan vs. kapasitas.
-              </p>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <p className="text-[11px] text-ink-muted">Pita A</p>
-                  <p className="rf-num mt-1 text-sm font-medium text-ink-muted/70">
-                    —
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border bg-surface p-3">
-                  <p className="text-[11px] text-ink-muted">Pita B</p>
-                  <p className="rf-num mt-1 text-sm font-medium text-ink-muted/70">
-                    —
-                  </p>
-                </div>
-              </div>
-            </div>
+          <div id="pembanding-pita" className="min-w-0 scroll-mt-6">
+            <BandComparator
+              bands={SPECTRUM_BANDS}
+              bandAId={compareBandAId}
+              bandBId={compareBandBId}
+              onBandAChange={setCompareBandAId}
+              onBandBChange={setCompareBandBId}
+              onSwapBands={handleSwapCompareBands}
+            />
           </div>
         </section>
       </main>
