@@ -277,3 +277,44 @@ export function formatFrequency(freqMHz: number): string {
   }
   return `${mhzFormatter.format(freqMHz)} MHz`;
 }
+
+/**
+ * Finds the nearest spectrum bands to a target frequency (in MHz), ordered by
+ * distance to the closest band edge (tie-broken by distance to band center).
+ */
+export function findNearestBands(
+  bands: readonly SpectrumBand[],
+  targetFreqMHz: number,
+  limit = 3,
+): SpectrumBand[] {
+  if (
+    !Number.isFinite(targetFreqMHz) ||
+    targetFreqMHz <= 0 ||
+    bands.length === 0 ||
+    limit <= 0
+  ) {
+    return [];
+  }
+
+  return [...bands]
+    .map((band) => {
+      const edgeDistance =
+        targetFreqMHz < band.minMHz
+          ? band.minMHz - targetFreqMHz
+          : targetFreqMHz > band.maxMHz
+            ? targetFreqMHz - band.maxMHz
+            : 0;
+      const centerDistance = Math.abs(
+        getBandCenterFrequencyMHz(band) - targetFreqMHz,
+      );
+      return { band, edgeDistance, centerDistance };
+    })
+    .sort((a, b) => {
+      if (a.edgeDistance !== b.edgeDistance) {
+        return a.edgeDistance - b.edgeDistance;
+      }
+      return a.centerDistance - b.centerDistance;
+    })
+    .slice(0, limit)
+    .map((entry) => entry.band);
+}

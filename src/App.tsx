@@ -1,24 +1,31 @@
-import { useMemo, useState } from 'react';
-import { BookOpen } from 'lucide-react';
-import { BandComparator } from './components/BandComparator';
-import { BandInspector } from './components/BandInspector';
-import { Header } from './components/Header';
-import { RfCalculator } from './components/RfCalculator';
-import { SearchFilterBar } from './components/SearchFilterBar';
-import { SpectrumRibbon } from './components/SpectrumRibbon';
-import { SPECTRUM_BANDS } from './data/spectrumBands';
-import { findMatchingBands } from './lib/rfMath';
-import type { LicenseType, ServiceCategory } from './types/spectrum';
+import { BookOpen } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BandComparator } from "./components/BandComparator";
+import { BandInspector } from "./components/BandInspector";
+import { Header } from "./components/Header";
+import { RegulationModal } from "./components/RegulationModal";
+import { RfCalculator } from "./components/RfCalculator";
+import { SearchFilterBar } from "./components/SearchFilterBar";
+import { SpectrumRibbon } from "./components/SpectrumRibbon";
+import { SPECTRUM_BANDS } from "./data/spectrumBands";
+import { findMatchingBands } from "./lib/rfMath";
+import type {
+  LicenseType,
+  ServiceCategory,
+  SpectrumBand,
+} from "./types/spectrum";
 
-const DEFAULT_SELECTED_BAND_ID = 'cell-n28-700';
-const DEFAULT_COMPARE_BAND_B_ID = 'cell-n41-2600';
+const DEFAULT_SELECTED_BAND_ID = "cell-n28-700";
+const DEFAULT_COMPARE_BAND_B_ID = "cell-n41-2600";
 
 export default function App() {
-  const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<ServiceCategory | 'all'>(
-    'all',
+  const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<ServiceCategory | "all">(
+    "all",
   );
-  const [licenseFilter, setLicenseFilter] = useState<LicenseType | 'all'>('all');
+  const [licenseFilter, setLicenseFilter] = useState<LicenseType | "all">(
+    "all",
+  );
   const [selectedBandId, setSelectedBandId] = useState<string>(
     DEFAULT_SELECTED_BAND_ID,
   );
@@ -28,6 +35,7 @@ export default function App() {
   const [compareBandBId, setCompareBandBId] = useState<string>(
     DEFAULT_COMPARE_BAND_B_ID,
   );
+  const [isRegulationModalOpen, setIsRegulationModalOpen] = useState(false);
 
   const filteredBands = useMemo(
     () =>
@@ -42,8 +50,8 @@ export default function App() {
 
   const isFilterActive =
     query.trim().length > 0 ||
-    categoryFilter !== 'all' ||
-    licenseFilter !== 'all';
+    categoryFilter !== "all" ||
+    licenseFilter !== "all";
 
   const selectedBand = useMemo(
     () =>
@@ -54,9 +62,9 @@ export default function App() {
   );
 
   const handleResetFilters = () => {
-    setQuery('');
-    setCategoryFilter('all');
-    setLicenseFilter('all');
+    setQuery("");
+    setCategoryFilter("all");
+    setLicenseFilter("all");
   };
 
   const handleCompareBand = (bandId: string) => {
@@ -65,8 +73,8 @@ export default function App() {
     } else {
       setCompareBandAId(bandId);
     }
-    const comparatorEl = document.getElementById('pembanding-pita');
-    comparatorEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const comparatorEl = document.getElementById("pembanding-pita");
+    comparatorEl?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleSwapCompareBands = () => {
@@ -74,9 +82,15 @@ export default function App() {
     setCompareBandBId(compareBandAId);
   };
 
+  const handleSelectSuggestedBand = (band: SpectrumBand) => {
+    setSelectedBandId(band.id);
+    setQuery("");
+    setCategoryFilter("all");
+    setLicenseFilter("all");
+  };
+
   const handleOpenRegulationInfo = () => {
-    const footerEl = document.getElementById('sumber-regulasi');
-    footerEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setIsRegulationModalOpen(true);
   };
 
   return (
@@ -104,7 +118,9 @@ export default function App() {
               matchedBandIds={matchedBandIds}
               isFilterActive={isFilterActive}
               selectedBandId={selectedBand.id}
+              searchQuery={query}
               onSelectBand={(band) => setSelectedBandId(band.id)}
+              onSelectSuggestedBand={handleSelectSuggestedBand}
               onResetFilters={handleResetFilters}
             />
           </div>
@@ -120,7 +136,7 @@ export default function App() {
         {/* Section Bawah: Kalkulator RF & Pembanding 2 Pita */}
         <section
           aria-label="Alat Analisis Propagasi RF"
-          className="grid grid-cols-1 gap-6 lg:grid-cols-2"
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"
         >
           <RfCalculator selectedBand={selectedBand} />
 
@@ -159,25 +175,39 @@ export default function App() {
                 </li>
                 <li>
                   Rilis resmi Kementerian Komdigi 2026 mengenai pita seluler
-                  4G/5G Indonesia (
-                  <span className="rf-num text-ink">n28</span>,{' '}
-                  <span className="rf-num text-ink">n3</span>,{' '}
-                  <span className="rf-num text-ink">n1</span>,{' '}
-                  <span className="rf-num text-ink">n40</span>,{' '}
+                  4G/5G Indonesia (<span className="rf-num text-ink">n28</span>,{" "}
+                  <span className="rf-num text-ink">n3</span>,{" "}
+                  <span className="rf-num text-ink">n1</span>,{" "}
+                  <span className="rf-num text-ink">n40</span>,{" "}
                   <span className="rf-num text-ink">n41</span>) serta ketentuan
                   pita Izin Kelas (
-                  <span className="rf-num text-ink">2,4 GHz</span> &amp;{' '}
+                  <span className="rf-num text-ink">2,4 GHz</span> &amp;{" "}
                   <span className="rf-num text-ink">5,8 GHz</span>).
                 </li>
               </ul>
             </div>
 
-            <p className="rf-num text-[11px] leading-relaxed text-ink-muted md:max-w-xs md:shrink-0 md:text-right">
-              Alat referensi edukatif · Bukan pengganti dokumen resmi
-            </p>
+            <div className="flex flex-col items-start gap-2 md:max-w-xs md:shrink-0 md:items-end">
+              <p className="rf-num text-[11px] leading-relaxed text-ink-muted md:text-right">
+                Alat referensi edukatif · Bukan pengganti dokumen resmi
+              </p>
+              <button
+                type="button"
+                onClick={handleOpenRegulationInfo}
+                aria-label="Buka modal detail referensi regulasi TASFRI 2026"
+                className="cursor-pointer rounded-md border border-border bg-canvas px-3 py-1.5 text-[11px] font-medium text-ink transition-colors hover:bg-border/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cat-cellular"
+              >
+                Detail Referensi Regulasi
+              </button>
+            </div>
           </div>
         </div>
       </footer>
+
+      <RegulationModal
+        isOpen={isRegulationModalOpen}
+        onClose={() => setIsRegulationModalOpen(false)}
+      />
     </div>
   );
 }

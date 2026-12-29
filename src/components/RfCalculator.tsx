@@ -199,6 +199,9 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
               onChange={(event) => handleManualFreqChange(event.target.value)}
               placeholder={String(centerFreqMHz)}
               aria-invalid={!isFreqInputValid}
+              aria-describedby={
+                isFreqInputValid ? 'rf-calc-freq-help' : 'rf-calc-freq-error'
+              }
               className="rf-num w-full min-w-0 bg-transparent px-3 py-1.5 text-sm font-medium text-ink focus:outline-none"
             />
             <span className="rf-num shrink-0 border-l border-border px-2.5 py-1.5 text-xs text-ink-muted">
@@ -206,7 +209,11 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
             </span>
           </div>
 
-          <p className="mt-1 text-[11px] text-ink-muted">
+          <p
+            id={isFreqInputValid ? 'rf-calc-freq-help' : 'rf-calc-freq-error'}
+            role={isFreqInputValid ? undefined : 'alert'}
+            className="mt-1 text-[11px] text-ink-muted"
+          >
             {isFreqInputValid ? (
               <>
                 Setara{' '}
@@ -246,6 +253,7 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
             value={distanceKm}
             onChange={(event) => setDistanceKm(Number(event.target.value))}
             aria-label="Geser jarak tempuh sinyal antara 0,1 sampai 50 kilometer"
+            aria-valuetext={`${distanceFormatter.format(distanceKm)} kilometer`}
             style={{ accentColor: catMeta.hex }}
             className="mt-2.5 h-2 w-full cursor-pointer appearance-none rounded-full bg-border"
           />

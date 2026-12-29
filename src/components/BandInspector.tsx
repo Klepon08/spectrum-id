@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -7,13 +6,14 @@ import {
   FileText,
   GitCompareArrows,
   Radio,
-} from 'lucide-react';
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import {
   LICENSE_TYPE_META,
   SERVICE_CATEGORY_META,
-} from '../data/spectrumBands';
-import { formatFrequency, getBandCenterFrequencyMHz } from '../lib/rfMath';
-import type { DuplexMode, SpectrumBand } from '../types/spectrum';
+} from "../data/spectrumBands";
+import { formatFrequency, getBandCenterFrequencyMHz } from "../lib/rfMath";
+import type { DuplexMode, SpectrumBand } from "../types/spectrum";
 
 export interface BandInspectorProps {
   band: SpectrumBand | null | undefined;
@@ -21,12 +21,12 @@ export interface BandInspectorProps {
 }
 
 const DUPLEX_MODE_DESCRIPTION: Record<DuplexMode, string> = {
-  FDD: 'Uplink dan downlink memakai dua pita terpisah secara bersamaan (Frequency Division Duplex).',
-  TDD: 'Uplink dan downlink berbagi rentang frekuensi yang sama secara bergantian waktu (Time Division Duplex).',
-  'Simplex / Broadcast':
-    'Transmisi satu arah (penyiaran) atau komunikasi suara bergantian pada satu kanal yang sama.',
+  FDD: "Uplink dan downlink memakai dua pita terpisah secara bersamaan (Frequency Division Duplex).",
+  TDD: "Uplink dan downlink berbagi rentang frekuensi yang sama secara bergantian waktu (Time Division Duplex).",
+  "Simplex / Broadcast":
+    "Transmisi satu arah (penyiaran) atau komunikasi suara bergantian pada satu kanal yang sama.",
   Unpaired:
-    'Spektrum tidak berpasangan yang dapat memuat kanal campuran, pemakaian bersama, atau satu arah tautan.',
+    "Spektrum tidak berpasangan yang dapat memuat kanal campuran, pemakaian bersama, atau satu arah tautan.",
 };
 
 export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
@@ -59,10 +59,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
         </div>
 
         <div className="mt-4 flex flex-col items-center rounded-lg border border-dashed border-border bg-canvas px-4 py-8 text-center">
-          <Radio
-            className="h-6 w-6 text-ink-muted/60"
-            aria-hidden="true"
-          />
+          <Radio className="h-6 w-6 text-ink-muted/60" aria-hidden="true" />
           <p className="mt-2.5 text-sm font-medium text-ink">
             Belum ada pita terpilih
           </p>
@@ -80,7 +77,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
   const licMeta = LICENSE_TYPE_META[band.licenseType];
   const centerFreqMHz = getBandCenterFrequencyMHz(band);
   const hasFddSplit =
-    band.duplexMode === 'FDD' &&
+    band.duplexMode === "FDD" &&
     band.uplink !== undefined &&
     band.downlink !== undefined;
   const duplexGapMHz =
@@ -180,7 +177,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
               {formatFrequency(band.bandwidthMHz)}
             </p>
             {hasFddSplit && (
-              <p className="text-[10px] text-ink-muted">UL + DL aktif</p>
+              <p className="text-[11px] text-ink-muted">UL + DL aktif</p>
             )}
           </div>
 
@@ -194,7 +191,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
           <div className="min-w-0 rounded-lg border border-border bg-canvas/70 px-3 py-2">
             <p className="text-[11px] text-ink-muted">Band 3GPP</p>
             <p className="rf-num mt-0.5 text-xs font-semibold text-ink">
-              {band.band3gpp ?? '—'}
+              {band.band3gpp ?? "—"}
             </p>
           </div>
         </div>
@@ -222,10 +219,10 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
                     <span>Uplink (UL)</span>
                   </div>
                   <p className="rf-num mt-1 text-xs font-semibold text-ink">
-                    {formatFrequency(band.uplink.minMHz)} –{' '}
+                    {formatFrequency(band.uplink.minMHz)} –{" "}
                     {formatFrequency(band.uplink.maxMHz)}
                   </p>
-                  <p className="rf-num mt-0.5 text-[10px] text-ink-muted">
+                  <p className="rf-num mt-0.5 text-[11px] text-ink-muted">
                     {formatFrequency(band.uplink.maxMHz - band.uplink.minMHz)}
                   </p>
                 </div>
@@ -239,10 +236,10 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
                     <span>Downlink (DL)</span>
                   </div>
                   <p className="rf-num mt-1 text-xs font-semibold text-ink">
-                    {formatFrequency(band.downlink.minMHz)} –{' '}
+                    {formatFrequency(band.downlink.minMHz)} –{" "}
                     {formatFrequency(band.downlink.maxMHz)}
                   </p>
-                  <p className="rf-num mt-0.5 text-[10px] text-ink-muted">
+                  <p className="rf-num mt-0.5 text-[11px] text-ink-muted">
                     {formatFrequency(
                       band.downlink.maxMHz - band.downlink.minMHz,
                     )}
@@ -252,13 +249,13 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
 
               {duplexGapMHz > 0 && (
                 <p className="text-[11px] text-ink-muted">
-                  Duplex gap:{' '}
+                  Duplex gap:{" "}
                   <span className="rf-num font-medium text-ink">
                     {formatFrequency(duplexGapMHz)}
-                  </span>{' '}
+                  </span>{" "}
                   (
                   <span className="rf-num">
-                    {formatFrequency(band.uplink.maxMHz)} –{' '}
+                    {formatFrequency(band.uplink.maxMHz)} –{" "}
                     {formatFrequency(band.downlink.minMHz)}
                   </span>
                   )
@@ -327,8 +324,8 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
           aria-label={`Bandingkan pita ${band.name} di Pembanding 2 Pita`}
           className={`mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cat-cellular ${
             isRecentlyCompared
-              ? 'border border-cat-iot-border bg-cat-iot-soft text-cat-iot'
-              : 'bg-ink text-surface hover:bg-ink/90'
+              ? "border border-cat-iot-border bg-cat-iot-soft text-cat-iot"
+              : "bg-ink text-surface hover:bg-ink/90"
           }`}
         >
           {isRecentlyCompared ? (

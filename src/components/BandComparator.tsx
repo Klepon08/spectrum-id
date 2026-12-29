@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ArrowLeftRight, GitCompareArrows, Info } from 'lucide-react';
+import { ArrowLeftRight, GitCompareArrows, Info } from "lucide-react";
+import { useMemo } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -9,16 +9,16 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import { LICENSE_TYPE_META } from '../data/spectrumBands';
+} from "recharts";
+import { LICENSE_TYPE_META } from "../data/spectrumBands";
 import {
   calculateFsplDb,
   calculateWavelengthMeters,
   formatFrequency,
   generateFsplCurve,
   getBandCenterFrequencyMHz,
-} from '../lib/rfMath';
-import type { SpectrumBand } from '../types/spectrum';
+} from "../lib/rfMath";
+import type { SpectrumBand } from "../types/spectrum";
 
 export interface BandComparatorProps {
   bands: readonly SpectrumBand[];
@@ -29,45 +29,45 @@ export interface BandComparatorProps {
   onSwapBands: () => void;
 }
 
-const COLOR_BAND_A = '#0284c7';
-const COLOR_BAND_B = '#d97706';
+const COLOR_BAND_A = "#0284c7";
+const COLOR_BAND_B = "#d97706";
 const MAX_DISTANCE_KM = 50;
 
 const COMPARE_PRESETS = [
-  { label: 'n28 vs n41', bandAId: 'cell-n28-700', bandBId: 'cell-n41-2600' },
+  { label: "n28 vs n41", bandAId: "cell-n28-700", bandBId: "cell-n41-2600" },
   {
-    label: 'Wi-Fi 2,4 vs 5,8 GHz',
-    bandAId: 'wifi-2g4',
-    bandBId: 'wifi-5g-5800',
+    label: "Wi-Fi 2,4 vs 5,8 GHz",
+    bandAId: "wifi-2g4",
+    bandBId: "wifi-5g-5800",
   },
   {
-    label: 'n28 vs n258',
-    bandAId: 'cell-n28-700',
-    bandBId: 'cell-n258-26ghz',
+    label: "n28 vs n258",
+    bandAId: "cell-n28-700",
+    bandBId: "cell-n258-26ghz",
   },
 ] as const;
 
-const fsplFormatter = new Intl.NumberFormat('id-ID', {
+const fsplFormatter = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-const wavelengthMeterFormatter = new Intl.NumberFormat('id-ID', {
+const wavelengthMeterFormatter = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 3,
   maximumFractionDigits: 4,
 });
 
-const wavelengthCmFormatter = new Intl.NumberFormat('id-ID', {
+const wavelengthCmFormatter = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-const ratioFormatter = new Intl.NumberFormat('id-ID', {
+const ratioFormatter = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,
 });
 
-const distanceFormatter = new Intl.NumberFormat('id-ID', {
+const distanceFormatter = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 });
@@ -139,7 +139,7 @@ function CompareChartTooltip({
         </p>
       </div>
       <p className="rf-num mt-1 border-t border-border pt-1 text-[11px] text-ink-muted">
-        Selisih (ΔFSPL):{' '}
+        Selisih (ΔFSPL):{" "}
         <span className="font-semibold text-ink">
           {fsplFormatter.format(point.deltaDb)} dB
         </span>
@@ -157,7 +157,8 @@ export function BandComparator({
   onSwapBands,
 }: BandComparatorProps) {
   const bandA = bands.find((band) => band.id === bandAId) ?? bands[0];
-  const bandB = bands.find((band) => band.id === bandBId) ?? bands[1] ?? bands[0];
+  const bandB =
+    bands.find((band) => band.id === bandBId) ?? bands[1] ?? bands[0];
 
   const centerA = getBandCenterFrequencyMHz(bandA);
   const centerB = getBandCenterFrequencyMHz(bandB);
@@ -181,7 +182,8 @@ export function BandComparator({
     narrowerBand.bandwidthMHz > 0
       ? widerBand.bandwidthMHz / narrowerBand.bandwidthMHz
       : 1;
-  const isEqualBandwidth = Math.abs(bandA.bandwidthMHz - bandB.bandwidthMHz) < 0.01;
+  const isEqualBandwidth =
+    Math.abs(bandA.bandwidthMHz - bandB.bandwidthMHz) < 0.01;
 
   const chartData: ComparisonCurvePoint[] = useMemo(() => {
     const curveA = generateFsplCurve(centerA, MAX_DISTANCE_KM);
@@ -196,7 +198,8 @@ export function BandComparator({
         distanceKm: pointA.distanceKm,
         fsplA: pointA.fsplDb,
         fsplB: pointB.fsplDb,
-        deltaDb: Math.round(Math.abs(pointB.fsplDb - pointA.fsplDb) * 100) / 100,
+        deltaDb:
+          Math.round(Math.abs(pointB.fsplDb - pointA.fsplDb) * 100) / 100,
       });
     }
 
@@ -255,8 +258,8 @@ export function BandComparator({
               aria-label={`Bandingkan preset ${preset.label}`}
               className={`rf-num cursor-pointer rounded-md border px-2 py-0.5 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cat-cellular ${
                 isActive
-                  ? 'border-ink bg-ink font-medium text-surface'
-                  : 'border-border bg-canvas text-ink hover:border-ink-muted/40 hover:bg-surface'
+                  ? "border-ink bg-ink font-medium text-surface"
+                  : "border-border bg-canvas text-ink hover:border-ink-muted/40 hover:bg-surface"
               }`}
             >
               {preset.label}
@@ -284,11 +287,11 @@ export function BandComparator({
             value={bandA.id}
             onChange={(event) => onBandAChange(event.target.value)}
             aria-label="Pilih Pita A untuk dibandingkan"
-            className="w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 py-2 text-xs font-medium text-ink focus:border-cat-cellular focus:outline-none focus:ring-2 focus:ring-cat-cellular/20"
+            className="w-full min-w-0 cursor-pointer rounded-lg border border-border bg-surface px-2.5 py-2 text-xs font-medium text-ink focus:border-cat-cellular focus:outline-none focus:ring-2 focus:ring-cat-cellular/20"
           >
             {bands.map((band) => (
               <option key={band.id} value={band.id}>
-                {band.shortLabel} ({formatFrequency(band.minMHz)} –{' '}
+                {band.shortLabel} ({formatFrequency(band.minMHz)} –{" "}
                 {formatFrequency(band.maxMHz)})
               </option>
             ))}
@@ -326,11 +329,11 @@ export function BandComparator({
             value={bandB.id}
             onChange={(event) => onBandBChange(event.target.value)}
             aria-label="Pilih Pita B untuk dibandingkan"
-            className="w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 py-2 text-xs font-medium text-ink focus:border-cat-cellular focus:outline-none focus:ring-2 focus:ring-cat-cellular/20"
+            className="w-full min-w-0 cursor-pointer rounded-lg border border-border bg-surface px-2.5 py-2 text-xs font-medium text-ink focus:border-cat-cellular focus:outline-none focus:ring-2 focus:ring-cat-cellular/20"
           >
             {bands.map((band) => (
               <option key={band.id} value={band.id}>
-                {band.shortLabel} ({formatFrequency(band.minMHz)} –{' '}
+                {band.shortLabel} ({formatFrequency(band.minMHz)} –{" "}
                 {formatFrequency(band.maxMHz)})
               </option>
             ))}
@@ -339,7 +342,12 @@ export function BandComparator({
       </div>
 
       {/* Side-by-side comparison table */}
-      <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+      <div
+        role="region"
+        aria-label="Tabel perbandingan 2 pita"
+        tabIndex={0}
+        className="mt-4 overflow-x-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cat-cellular"
+      >
         <table className="w-full min-w-[320px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-border bg-canvas/80">
@@ -374,10 +382,12 @@ export function BandComparator({
                 Rentang Frekuensi
               </th>
               <td className="rf-num px-3 py-2 text-ink">
-                {formatFrequency(bandA.minMHz)} – {formatFrequency(bandA.maxMHz)}
+                {formatFrequency(bandA.minMHz)} –{" "}
+                {formatFrequency(bandA.maxMHz)}
               </td>
               <td className="rf-num px-3 py-2 text-ink">
-                {formatFrequency(bandB.minMHz)} – {formatFrequency(bandB.maxMHz)}
+                {formatFrequency(bandB.minMHz)} –{" "}
+                {formatFrequency(bandB.maxMHz)}
               </td>
             </tr>
             <tr>
@@ -407,15 +417,15 @@ export function BandComparator({
                 Moda / Izin
               </th>
               <td className="px-3 py-2 text-ink">
-                {bandA.duplexMode === 'Simplex / Broadcast'
-                  ? 'Broadcast'
-                  : bandA.duplexMode}{' '}
+                {bandA.duplexMode === "Simplex / Broadcast"
+                  ? "Broadcast"
+                  : bandA.duplexMode}{" "}
                 · {LICENSE_TYPE_META[bandA.licenseType].shortLabel}
               </td>
               <td className="px-3 py-2 text-ink">
-                {bandB.duplexMode === 'Simplex / Broadcast'
-                  ? 'Broadcast'
-                  : bandB.duplexMode}{' '}
+                {bandB.duplexMode === "Simplex / Broadcast"
+                  ? "Broadcast"
+                  : bandB.duplexMode}{" "}
                 · {LICENSE_TYPE_META[bandB.licenseType].shortLabel}
               </td>
             </tr>
@@ -424,14 +434,14 @@ export function BandComparator({
                 Panjang Gelombang (λ)
               </th>
               <td className="rf-num px-3 py-2 text-ink">
-                {wavelengthMeterFormatter.format(wavelengthA)} m{' '}
-                <span className="text-[10px] text-ink-muted">
+                {wavelengthMeterFormatter.format(wavelengthA)} m{" "}
+                <span className="text-[11px] text-ink-muted">
                   ({wavelengthCmFormatter.format(wavelengthA * 100)} cm)
                 </span>
               </td>
               <td className="rf-num px-3 py-2 text-ink">
-                {wavelengthMeterFormatter.format(wavelengthB)} m{' '}
-                <span className="text-[10px] text-ink-muted">
+                {wavelengthMeterFormatter.format(wavelengthB)} m{" "}
+                <span className="text-[11px] text-ink-muted">
                   ({wavelengthCmFormatter.format(wavelengthB * 100)} cm)
                 </span>
               </td>
@@ -466,26 +476,26 @@ export function BandComparator({
       <div className="mt-3 rounded-lg border border-border bg-canvas/70 px-3.5 py-2.5 text-xs">
         {isSameBand || isEqualLoss ? (
           <p className="text-ink-muted">
-            Selisih redaman (<span className="rf-num font-semibold text-ink">ΔFSPL</span>
+            Selisih redaman (
+            <span className="rf-num font-semibold text-ink">ΔFSPL</span>
             ): <span className="rf-num font-semibold text-ink">0,00 dB</span> —
             kedua pita memiliki frekuensi tengah dan redaman ruang bebas yang
             sama.
           </p>
         ) : (
           <p className="leading-relaxed text-ink">
-            <span className="font-semibold">ΔFSPL:</span>{' '}
+            <span className="font-semibold">ΔFSPL:</span>{" "}
             <span className="rf-num font-semibold">
               {fsplFormatter.format(deltaFsplDb)} dB
-            </span>{' '}
-            —{' '}
-            <span className="font-semibold">{lowerLossBand.shortLabel}</span>{' '}
-            memiliki redaman lebih rendah daripada{' '}
-            <span className="font-semibold">{higherLossBand.shortLabel}</span>{' '}
+            </span>{" "}
+            — <span className="font-semibold">{lowerLossBand.shortLabel}</span>{" "}
+            memiliki redaman lebih rendah daripada{" "}
+            <span className="font-semibold">{higherLossBand.shortLabel}</span>{" "}
             di seluruh jarak (konstan pada skala logaritmik), setara jangkauan
-            ruang bebas sekitar{' '}
+            ruang bebas sekitar{" "}
             <span className="rf-num font-semibold">
               {ratioFormatter.format(freeSpaceRangeFactor)}×
-            </span>{' '}
+            </span>{" "}
             lebih jauh pada redaman yang sama.
           </p>
         )}
@@ -519,15 +529,15 @@ export function BandComparator({
                 <>
                   <span className="font-medium text-ink">
                     {lowerLossBand.shortLabel}
-                  </span>{' '}
+                  </span>{" "}
                   unggul dalam cakupan dan penetrasi bangunan karena panjang
-                  gelombang lebih besar (redaman{' '}
+                  gelombang lebih besar (redaman{" "}
                   <span className="rf-num font-medium text-ink">
                     {fsplFormatter.format(deltaFsplDb)} dB
-                  </span>{' '}
+                  </span>{" "}
                   lebih rendah).
                 </>
-              )}{' '}
+              )}{" "}
               {isEqualBandwidth ? (
                 <>
                   Total lebar pita keduanya sama (
@@ -538,19 +548,19 @@ export function BandComparator({
                 </>
               ) : (
                 <>
-                  Sementara itu,{' '}
+                  Sementara itu,{" "}
                   <span className="font-medium text-ink">
                     {widerBand.shortLabel}
-                  </span>{' '}
-                  menyediakan lebar pita{' '}
+                  </span>{" "}
+                  menyediakan lebar pita{" "}
                   <span className="rf-num font-medium text-ink">
                     {ratioFormatter.format(bandwidthRatio)}×
-                  </span>{' '}
+                  </span>{" "}
                   lebih besar (
                   <span className="rf-num font-medium text-ink">
                     {formatFrequency(widerBand.bandwidthMHz)}
-                  </span>{' '}
-                  vs.{' '}
+                  </span>{" "}
+                  vs.{" "}
                   <span className="rf-num font-medium text-ink">
                     {formatFrequency(narrowerBand.bandwidthMHz)}
                   </span>
@@ -568,9 +578,7 @@ export function BandComparator({
           <h3 className="text-xs font-semibold text-ink">
             Perbandingan Kurva FSPL (Overlay)
           </h3>
-          <span className="rf-num text-[11px] text-ink-muted">
-            0,1 – 50 km
-          </span>
+          <span className="rf-num text-[11px] text-ink-muted">0,1 – 50 km</span>
         </div>
 
         <div className="h-[260px] w-full min-w-0 rounded-lg border border-border bg-surface p-2">
@@ -594,8 +602,8 @@ export function BandComparator({
                 stroke="#cbd5e1"
                 tick={{
                   fontSize: 11,
-                  fill: '#475569',
-                  fontFamily: 'var(--font-mono)',
+                  fill: "#475569",
+                  fontFamily: "var(--font-mono)",
                 }}
               />
 
@@ -606,8 +614,8 @@ export function BandComparator({
                 width={62}
                 tick={{
                   fontSize: 11,
-                  fill: '#475569',
-                  fontFamily: 'var(--font-mono)',
+                  fill: "#475569",
+                  fontFamily: "var(--font-mono)",
                 }}
               />
 
@@ -636,7 +644,7 @@ export function BandComparator({
                 activeDot={{
                   r: 4,
                   fill: COLOR_BAND_A,
-                  stroke: '#ffffff',
+                  stroke: "#ffffff",
                   strokeWidth: 2,
                 }}
               />
@@ -647,13 +655,13 @@ export function BandComparator({
                 dataKey="fsplB"
                 stroke={COLOR_BAND_B}
                 strokeWidth={2}
-                strokeDasharray={isSameBand ? '5 4' : undefined}
+                strokeDasharray={isSameBand ? "5 4" : undefined}
                 dot={false}
                 isAnimationActive={false}
                 activeDot={{
                   r: 4,
                   fill: COLOR_BAND_B,
-                  stroke: '#ffffff',
+                  stroke: "#ffffff",
                   strokeWidth: 2,
                 }}
               />
