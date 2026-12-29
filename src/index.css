@@ -233,24 +233,76 @@
     margin: 12mm;
   }
 
+  :root,
   html,
   body,
   .dark {
+    --color-canvas: #ffffff !important;
+    --color-surface: #ffffff !important;
+    --color-surface-elevated: #ffffff !important;
+    --color-surface-subtle: #f5f5f7 !important;
+    --color-border: #d2d2d7 !important;
+    --color-border-strong: #86868b !important;
+    --color-border-control: #6e6e73 !important;
+    --color-rule-strong: #1d1d1f !important;
+    --color-ink: #1d1d1f !important;
+    --color-ink-muted: #52525b !important;
+    --color-accent: #0055b3 !important;
+    --color-accent-hover: #004494 !important;
+    --color-accent-fill: #0066cc !important;
+    --color-accent-soft: #ebf4ff !important;
+    --color-accent-ink: #0055b3 !important;
+    --color-status-success-ink: #065f46 !important;
+    --color-status-warning-ink: #92400e !important;
+    --color-status-danger-ink: #991b1b !important;
+    --color-chart-grid: #d2d2d7 !important;
+    --color-chart-axis: #52525b !important;
+    --color-chart-tick: #52525b !important;
+    --color-cat-cellular-soft: #f0f9ff !important;
+    --color-cat-cellular-border: #bae6fd !important;
+    --color-cat-iot-soft: #ecfdf5 !important;
+    --color-cat-iot-border: #a7f3d0 !important;
+    --color-cat-broadcast-soft: #fffbeb !important;
+    --color-cat-broadcast-border: #fde68a !important;
+    --color-cat-satellite-soft: #f5f3ff !important;
+    --color-cat-satellite-border: #ddd6fe !important;
+    --color-cat-aviation-soft: #fef2f2 !important;
+    --color-cat-aviation-border: #fecaca !important;
     background: #ffffff !important;
     color: #1d1d1f !important;
     color-scheme: light !important;
+    min-height: auto !important;
   }
 
-  .no-print {
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  .leaflet-control-zoom {
     display: none !important;
+  }
+
+  .surface-card,
+  .surface-elevated {
+    background-color: #ffffff !important;
+    border-color: #d2d2d7 !important;
+    box-shadow: none !important;
   }
 
   section,
   article,
+  figure,
+  svg,
   table,
   tr,
-  figure,
   .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .recharts-responsive-container {
     break-inside: avoid;
     page-break-inside: avoid;
   }

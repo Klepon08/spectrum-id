@@ -1,12 +1,25 @@
+import { Download, FileJson, Printer, Upload, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { BandComparator } from "./components/BandComparator";
 import { BandInspector } from "./components/BandInspector";
 import { CommandPalette } from "./components/CommandPalette";
+import { DeviceExplorer } from "./components/DeviceExplorer";
+import { FresnelProfileCanvas } from "./components/FresnelProfileCanvas";
 import { Header, MobileWorkspaceNav } from "./components/Header";
+import { OperatorExplorer } from "./components/OperatorExplorer";
 import { PropagationPreview } from "./components/PropagationPreview";
 import { RegulationModal } from "./components/RegulationModal";
-import { RfCalculator } from "./components/RfCalculator";
+import { RfCalculator, type RfLinkParams } from "./components/RfCalculator";
 import { SearchFilterBar } from "./components/SearchFilterBar";
 import {
   SpectrumBandList,
@@ -15,19 +28,77 @@ import {
 import { Badge, VerificationBadge } from "./components/ui/Badge";
 import { Button } from "./components/ui/Button";
 import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "./components/ui/SegmentedControl";
+import { DEVICE_CATALOG } from './data/deviceCatalog';
+import {
+  OPERATOR_SPECTRUM_HOLDINGS,
+  TELECOM_OPERATORS,
+} from './data/operatorHoldings';
+import { PRESET_SCENARIOS } from './data/presetScenarios';
+import {
   LICENSE_TYPE_META,
   SERVICE_CATEGORY_META,
   SPECTRUM_BANDS,
 } from './data/spectrumBands';
 import { useTheme } from './hooks/useTheme';
-import { findMatchingBands, formatFrequency } from './lib/rfMath';
+import {
+  buildLinkReportCsv,
+  downloadCsvReport,
+  downloadProjectJson,
+  parseProjectJson,
+  serializeProjectJson,
+  triggerPrintReport,
+} from './lib/exportReport';
+import { fetchTerrainElevationProfile } from './lib/geoApi';
+import {
+  calculateLinkBudget,
+  findMatchingBands,
+  formatFrequency,
+  getBandCenterFrequencyMHz,
+} from './lib/rfMath';
 import type {
+  GeoApiStatus,
+  GeoPoint,
   LicenseType,
+  LinkBudgetInput,
+  LiveWeatherData,
+  ManualObstacle,
+  PresetScenario,
+  RainConditionPreset,
   ServiceCategory,
   SpectrumBand,
+  TerrainSample,
   VerificationStatus,
   WorkspaceView,
 } from "./types/spectrum";
+
+const LazyMapLinkPicker = lazy(() =>
+  import('./components/MapLinkPicker').then((mod) => ({
+    default: mod.MapLinkPicker,
+  })),
+);
+
+const DEFAULT_PRESET = PRESET_SCENARIOS[0];
+
+type IntelligenceTab = 'operators' | 'devices';
+
+const INTELLIGENCE_TAB_OPTIONS: readonly SegmentedControlOption<IntelligenceTab>[] =
+  [
+    {
+      value: 'operators',
+      label: 'Operator Spektrum',
+      tabId: 'intel-tab-operators',
+      controlsId: 'intel-panel-operators',
+    },
+    {
+      value: 'devices',
+      label: 'Perangkat & Chipset',
+      tabId: 'intel-tab-devices',
+      controlsId: 'intel-panel-devices',
+    },
+  ];
 
 const DEFAULT_WORKSPACE_VIEW: WorkspaceView = "spectrum";
 const DEFAULT_SELECTED_BAND_ID = "cell-n28-700";
@@ -63,37 +134,6 @@ const VERIFICATION_LEGEND: readonly {
     status: "HISTORICAL",
     description:
       "Data entitas lama atau alokasi pra-konsolidasi yang disimpan untuk konteks riwayat korporasi.",
-  },
-];
-
-const PLANNER_UPCOMING_ITEMS: readonly {
-  title: string;
-  detail: string;
-  phase: string;
-}[] = [
-  {
-    title: 'Peta Interaktif Indonesia (Leaflet + OpenStreetMap)',
-    detail:
-      'Penempatan pin Tx dan Rx langsung di peta, pencarian lokasi via Open-Meteo Geocoding, jarak geodesik, azimuth, dan tilt antena.',
-    phase: 'Fase 8.1',
-  },
-  {
-    title: 'Profil Elevasi Tanah & Zona Fresnel (k = 4/3)',
-    detail:
-      'Tarik 30 sampai 40 sampel kontur tanah nyata, gambar garis LoS dan elips Fresnel ke-1 (100% dan 60%), penghalang manual, serta optimizer tinggi menara.',
-    phase: 'Fase 8.2',
-  },
-  {
-    title: 'Full Link Budget, Batas EIRP & Cuaca Live',
-    detail:
-      'RSL, Fade Margin, Diffraction Loss, Tropical Rain Attenuation via Open-Meteo Weather, SNR, kapasitas Shannon, dan 4 preset Indonesia.',
-    phase: 'Fase 8.3',
-  },
-  {
-    title: 'Ekspor Laporan Client-Side (CSV, PDF & JSON)',
-    detail:
-      'Unduh tabel lintasan CSV, cetak lembar laporan PDF dengan @media print, serta simpan atau muat ulang konfigurasi link dalam format JSON.',
-    phase: 'Fase 8.5',
   },
 ];
 
@@ -176,8 +216,62 @@ export default function App() {
   );
   const [isRegulationModalOpen, setIsRegulationModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [intelTab, setIntelTab] = useState<IntelligenceTab>('operators');
+
+  // Shared Link Planner state synced across map, Fresnel canvas, calculator, and exports.
+  const [txPoint, setTxPoint] = useState<GeoPoint>(DEFAULT_PRESET.txPoint);
+  const [rxPoint, setRxPoint] = useState<GeoPoint>(DEFAULT_PRESET.rxPoint);
+  const [txTowerHeightM, setTxTowerHeightM] = useState<number>(
+    DEFAULT_PRESET.txTowerHeightM,
+  );
+  const [rxTowerHeightM, setRxTowerHeightM] = useState<number>(
+    DEFAULT_PRESET.rxTowerHeightM,
+  );
+  const [obstacles, setObstacles] = useState<ManualObstacle[]>(() => [
+    ...(DEFAULT_PRESET.obstacles ?? []),
+  ]);
+  const [terrainProfile, setTerrainProfile] = useState<TerrainSample[]>([]);
+  const [geoStatus, setGeoStatus] = useState<GeoApiStatus>('idle');
+  const [geoMessage, setGeoMessage] = useState<string>('');
+  const [activePresetId, setActivePresetId] = useState<string | null>(
+    DEFAULT_PRESET.id,
+  );
+  const [linkParams, setLinkParams] = useState<RfLinkParams>({
+    txPowerDbm: DEFAULT_PRESET.txPowerDbm,
+    txAntennaGainDbi: DEFAULT_PRESET.txAntennaGainDbi,
+    rxAntennaGainDbi: DEFAULT_PRESET.rxAntennaGainDbi,
+    txCableLossDb: DEFAULT_PRESET.txCableLossDb,
+    rxCableLossDb: DEFAULT_PRESET.rxCableLossDb,
+    bandwidthMHz: DEFAULT_PRESET.bandwidthMHz,
+    rxSensitivityDbm: DEFAULT_PRESET.rxSensitivityDbm,
+  });
+  const [rainPreset, setRainPreset] = useState<RainConditionPreset>(
+    DEFAULT_PRESET.rainPreset,
+  );
+  const [rainRateMmHr, setRainRateMmHr] = useState<number>(
+    DEFAULT_PRESET.rainRateMmHr,
+  );
+  const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
+  const [weatherStatus, setWeatherStatus] = useState<GeoApiStatus>('idle');
+  const [weatherMessage, setWeatherMessage] = useState<string>('');
+  const [customFreqOverride, setCustomFreqOverride] = useState<{
+    bandId: string;
+    freqMHz: number;
+  } | null>(null);
+  const [exportFeedback, setExportFeedback] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [printedAtLabel, setPrintedAtLabel] = useState<string>(() =>
+    new Date().toLocaleString('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }),
+  );
 
   const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const importFileInputRef = useRef<HTMLInputElement | null>(null);
+  const skipNextTerrainFetchRef = useRef(false);
 
   const pushUrlState = useCallback((view: WorkspaceView, bandId: string) => {
     const nextUrl = buildWorkspaceUrl(view, bandId);
@@ -223,6 +317,60 @@ export default function App() {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, [isRegulationModalOpen]);
 
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      setPrintedAtLabel(
+        new Date().toLocaleString('id-ID', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      );
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    return () => window.removeEventListener('beforeprint', handleBeforePrint);
+  }, []);
+
+  useEffect(() => {
+    if (activeView !== 'planner') {
+      return;
+    }
+
+    if (skipNextTerrainFetchRef.current) {
+      skipNextTerrainFetchRef.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    setGeoStatus('loading');
+    setGeoMessage('Menarik profil elevasi tanah dari Open-Meteo...');
+
+    const timer = window.setTimeout(() => {
+      void fetchTerrainElevationProfile(
+        txPoint,
+        rxPoint,
+        36,
+        controller.signal,
+      ).then((res) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setTerrainProfile(res.profile);
+        setGeoStatus(res.mode === 'online' ? 'live' : 'offline');
+        setGeoMessage(res.message);
+      });
+    }, 400);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeView, txPoint, rxPoint]);
+
+  const handleSwapPlannerPoints = useCallback(() => {
+    setTxPoint(rxPoint);
+    setRxPoint(txPoint);
+  }, [txPoint, rxPoint]);
+
   const filteredBands = useMemo(
     () =>
       findMatchingBands(SPECTRUM_BANDS, query, categoryFilter, licenseFilter),
@@ -244,6 +392,219 @@ export default function App() {
       SPECTRUM_BANDS.find((band) => band.id === selectedBandId) ??
       SPECTRUM_BANDS[0],
     [selectedBandId],
+  );
+
+  const plannerFreqMHz =
+    customFreqOverride !== null && customFreqOverride.bandId === selectedBand.id
+      ? customFreqOverride.freqMHz
+      : getBandCenterFrequencyMHz(selectedBand);
+
+  const linkBudgetInput = useMemo<LinkBudgetInput>(
+    () => ({
+      txPoint,
+      rxPoint,
+      bandId: selectedBand.id,
+      freqMHz: plannerFreqMHz,
+      txPowerDbm: linkParams.txPowerDbm,
+      txAntennaGainDbi: linkParams.txAntennaGainDbi,
+      rxAntennaGainDbi: linkParams.rxAntennaGainDbi,
+      txCableLossDb: linkParams.txCableLossDb,
+      rxCableLossDb: linkParams.rxCableLossDb,
+      bandwidthMHz: linkParams.bandwidthMHz,
+      rxSensitivityDbm: linkParams.rxSensitivityDbm,
+      txTowerHeightM,
+      rxTowerHeightM,
+      rainRateMmHr,
+    }),
+    [
+      linkParams,
+      plannerFreqMHz,
+      rainRateMmHr,
+      rxPoint,
+      rxTowerHeightM,
+      selectedBand.id,
+      txPoint,
+      txTowerHeightM,
+    ],
+  );
+
+  const linkBudgetResult = useMemo(
+    () =>
+      calculateLinkBudget(
+        linkBudgetInput,
+        terrainProfile,
+        obstacles,
+        selectedBand,
+      ),
+    [linkBudgetInput, obstacles, selectedBand, terrainProfile],
+  );
+
+  const handleSelectPreset = useCallback(
+    (preset: PresetScenario) => {
+      setActivePresetId(preset.id);
+      setSelectedBandId(preset.bandId);
+      setTxPoint(preset.txPoint);
+      setRxPoint(preset.rxPoint);
+      setTxTowerHeightM(preset.txTowerHeightM);
+      setRxTowerHeightM(preset.rxTowerHeightM);
+      setObstacles([...(preset.obstacles ?? [])]);
+      setLinkParams({
+        txPowerDbm: preset.txPowerDbm,
+        txAntennaGainDbi: preset.txAntennaGainDbi,
+        rxAntennaGainDbi: preset.rxAntennaGainDbi,
+        txCableLossDb: preset.txCableLossDb,
+        rxCableLossDb: preset.rxCableLossDb,
+        bandwidthMHz: preset.bandwidthMHz,
+        rxSensitivityDbm: preset.rxSensitivityDbm,
+      });
+      setRainPreset(preset.rainPreset);
+      setRainRateMmHr(preset.rainRateMmHr);
+      setLiveWeather(null);
+      setWeatherStatus('idle');
+      setWeatherMessage('');
+      pushUrlState('planner', preset.bandId);
+    },
+    [pushUrlState],
+  );
+
+  const handleExportCsv = useCallback(() => {
+    const fileStem = `spectrum-id-${selectedBand.id}-${linkBudgetResult.distanceKm.toFixed(1)}km`;
+    const csv = buildLinkReportCsv({
+      band: selectedBand,
+      input: linkBudgetInput,
+      result: linkBudgetResult,
+      terrainProfile,
+      obstacles,
+      rainPreset,
+    });
+    downloadCsvReport(fileStem, csv);
+    setExportFeedback({
+      kind: 'success',
+      message: `Laporan CSV diunduh (${fileStem}.csv).`,
+    });
+  }, [
+    linkBudgetInput,
+    linkBudgetResult,
+    obstacles,
+    rainPreset,
+    selectedBand,
+    terrainProfile,
+  ]);
+
+  const handlePrintReport = useCallback(() => {
+    setPrintedAtLabel(
+      new Date().toLocaleString('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    );
+    triggerPrintReport(`spectrum-id-laporan-${selectedBand.id}`);
+  }, [selectedBand.id]);
+
+  const handleSaveProjectJson = useCallback(() => {
+    const fileStem = `spectrum-id-proyek-${selectedBand.id}`;
+    const json = serializeProjectJson({
+      input: linkBudgetInput,
+      rainPreset,
+      obstacles,
+      terrainProfile,
+    });
+    downloadProjectJson(fileStem, json);
+    setExportFeedback({
+      kind: 'success',
+      message: `Snapshot proyek JSON disimpan (${fileStem}.json).`,
+    });
+  }, [linkBudgetInput, obstacles, rainPreset, selectedBand.id, terrainProfile]);
+
+  const handleLoadProjectJson = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) {
+        return;
+      }
+
+      let rawText = '';
+      try {
+        rawText = await file.text();
+      } catch {
+        setExportFeedback({
+          kind: 'error',
+          message: 'Gagal membaca isi file JSON yang dipilih.',
+        });
+        return;
+      }
+
+      const parsed = parseProjectJson(rawText);
+      if (!parsed.ok) {
+        setExportFeedback({
+          kind: 'error',
+          message: parsed.error,
+        });
+        return;
+      }
+
+      const loadedData = parsed.data.data;
+      const loadedInput = loadedData.input;
+      const loadedBand = SPECTRUM_BANDS.find(
+        (band) => band.id === loadedInput.bandId,
+      );
+      if (!loadedBand) {
+        setExportFeedback({
+          kind: 'error',
+          message: `Pita referensi "${loadedInput.bandId}" tidak ditemukan pada dataset TASFRI 2026.`,
+        });
+        return;
+      }
+
+      const pointsChanged =
+        txPoint.lat !== loadedInput.txPoint.lat ||
+        txPoint.lon !== loadedInput.txPoint.lon ||
+        rxPoint.lat !== loadedInput.rxPoint.lat ||
+        rxPoint.lon !== loadedInput.rxPoint.lon;
+
+      setActivePresetId(null);
+      setSelectedBandId(loadedBand.id);
+      setCustomFreqOverride({
+        bandId: loadedBand.id,
+        freqMHz: loadedInput.freqMHz,
+      });
+      setTxPoint(loadedInput.txPoint);
+      setRxPoint(loadedInput.rxPoint);
+      setTxTowerHeightM(loadedInput.txTowerHeightM);
+      setRxTowerHeightM(loadedInput.rxTowerHeightM);
+      setObstacles(loadedData.obstacles);
+      setLinkParams({
+        txPowerDbm: loadedInput.txPowerDbm,
+        txAntennaGainDbi: loadedInput.txAntennaGainDbi,
+        rxAntennaGainDbi: loadedInput.rxAntennaGainDbi,
+        txCableLossDb: loadedInput.txCableLossDb,
+        rxCableLossDb: loadedInput.rxCableLossDb,
+        bandwidthMHz: loadedInput.bandwidthMHz,
+        rxSensitivityDbm: loadedInput.rxSensitivityDbm,
+      });
+      setRainPreset(loadedData.rainPreset);
+      setRainRateMmHr(loadedInput.rainRateMmHr);
+      setLiveWeather(null);
+      setWeatherStatus('idle');
+      setWeatherMessage('');
+
+      if (loadedData.terrainProfile && loadedData.terrainProfile.length > 0) {
+        if (pointsChanged) {
+          skipNextTerrainFetchRef.current = true;
+        }
+        setTerrainProfile(loadedData.terrainProfile);
+        setGeoStatus('idle');
+        setGeoMessage('Profil elevasi dimuat dari file proyek JSON.');
+      }
+
+      pushUrlState('planner', loadedBand.id);
+      setExportFeedback({
+        kind: 'success',
+        message: `Proyek dimuat dari ${file.name} (${loadedBand.shortLabel}).`,
+      });
+    },
+    [pushUrlState, rxPoint, txPoint],
   );
 
   const handleViewChange = useCallback(
@@ -443,7 +804,7 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* Below the fold: Compact 1-Row Search/Filter + Scannable 23-Band List */}
+                {/* Below the fold: Compact 1-Row Search/Filter + Scannable Band List */}
                 <div className="space-y-3 pt-2">
                   <SearchFilterBar
                     query={query}
@@ -480,15 +841,30 @@ export default function App() {
                 {...PANEL_MOTION}
                 className="space-y-6"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="hidden border-b border-[#1d1d1f] pb-3 print:block">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#52525b] uppercase">
+                    spectrum-id · Laporan Perencanaan Link RF (TASFRI 2026)
+                  </p>
+                  <h1 className="mt-1 text-xl font-semibold text-[#1d1d1f]">
+                    {selectedBand.name} ({formatFrequency(plannerFreqMHz)})
+                  </h1>
+                  <p className="rf-num mt-1 text-xs text-[#52525b]">
+                    Tx: {txPoint.label ?? 'Tx'} ({txPoint.lat.toFixed(5)},{' '}
+                    {txPoint.lon.toFixed(5)}) ke Rx: {rxPoint.label ?? 'Rx'} (
+                    {rxPoint.lat.toFixed(5)}, {rxPoint.lon.toFixed(5)}) · Jarak{' '}
+                    {linkBudgetResult.distanceKm.toFixed(2)} km
+                    {printedAtLabel ? ` · Dicetak: ${printedAtLabel}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between no-print">
                   <div className="min-w-0">
                     <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[28px]">
                       Link Planner RF
                     </h1>
                     <p className="mt-1 text-sm text-ink-muted">
-                      Kalkulasi propagasi ruang bebas (FSPL) untuk pita aktif.
-                      Peta elevasi tanah dan Full Link Budget dijadwalkan pada
-                      Fase 8.
+                      Peta lintasan interaktif, profil elevasi &amp; Zona
+                      Fresnel, serta kalkulator Full Link Budget dan cuaca live.
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -506,6 +882,130 @@ export default function App() {
                 </div>
 
                 <section
+                  aria-label="Ekspor laporan dan simpan atau muat proyek link"
+                  className="surface-card rounded-2xl px-4 py-3 sm:px-5 no-print"
+                >
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink">
+                        Laporan &amp; Proyek Link (Client-Side)
+                      </p>
+                      <p className="text-[11px] text-ink-muted">
+                        Semua file diproses lokal di browser tanpa mengirim data
+                        ke server.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleExportCsv}
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ekspor CSV</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handlePrintReport}
+                      >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Cetak / PDF</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleSaveProjectJson}
+                      >
+                        <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Simpan JSON</span>
+                      </Button>
+                      <input
+                        ref={importFileInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        onChange={(event) => {
+                          void handleLoadProjectJson(event);
+                        }}
+                        className="sr-only"
+                        aria-label="Pilih file proyek JSON untuk dimuat"
+                      />
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => importFileInputRef.current?.click()}
+                      >
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Muat JSON</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  {exportFeedback && (
+                    <div
+                      role={
+                        exportFeedback.kind === 'error' ? 'alert' : 'status'
+                      }
+                      className={`mt-3 flex items-start justify-between gap-3 rounded-xl border px-3 py-2 text-xs ${
+                        exportFeedback.kind === 'error'
+                          ? 'border-cat-aviation-border bg-cat-aviation-soft text-status-danger-ink'
+                          : 'border-cat-iot-border bg-cat-iot-soft text-status-success-ink'
+                      }`}
+                    >
+                      <p className="leading-relaxed">
+                        {exportFeedback.message}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setExportFeedback(null)}
+                        aria-label="Tutup pesan status ekspor"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent sm:h-7 sm:w-7 dark:hover:bg-white/10"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </section>
+
+                <Suspense
+                  fallback={
+                    <div className="surface-card flex h-[420px] items-center justify-center rounded-2xl text-sm text-ink-muted">
+                      Memuat peta interaktif Leaflet...
+                    </div>
+                  }
+                >
+                  <LazyMapLinkPicker
+                    txPoint={txPoint}
+                    rxPoint={rxPoint}
+                    txTowerHeightM={txTowerHeightM}
+                    rxTowerHeightM={rxTowerHeightM}
+                    terrainProfile={terrainProfile}
+                    geoStatus={geoStatus}
+                    geoMessage={geoMessage}
+                    onTxChange={setTxPoint}
+                    onRxChange={setRxPoint}
+                    onSwapPoints={handleSwapPlannerPoints}
+                  />
+                </Suspense>
+
+                <FresnelProfileCanvas
+                  txPoint={txPoint}
+                  rxPoint={rxPoint}
+                  bandId={selectedBand.id}
+                  freqMHz={plannerFreqMHz}
+                  txTowerHeightM={txTowerHeightM}
+                  rxTowerHeightM={rxTowerHeightM}
+                  terrainProfile={terrainProfile}
+                  obstacles={obstacles}
+                  geoStatus={geoStatus}
+                  onTowerHeightsChange={(txH, rxH) => {
+                    setTxTowerHeightM(txH);
+                    setRxTowerHeightM(rxH);
+                  }}
+                  onObstaclesChange={setObstacles}
+                />
+
+                <section
                   aria-labelledby="planner-fspl-heading"
                   className="surface-card rounded-2xl p-5 sm:p-6"
                 >
@@ -514,56 +1014,51 @@ export default function App() {
                       id="planner-fspl-heading"
                       className="text-base font-semibold tracking-tight text-ink"
                     >
-                      Kalkulator Propagasi Dasar (FSPL)
+                      Full RF Link Budget &amp; Cuaca Live
                     </h2>
                     <span className="rf-num text-xs text-ink-muted">
                       {formatFrequency(selectedBand.minMHz)} -{' '}
                       {formatFrequency(selectedBand.maxMHz)}
                     </span>
                   </div>
-                  <RfCalculator selectedBand={selectedBand} />
-                </section>
-
-                <section
-                  aria-labelledby="planner-roadmap-heading"
-                  className="surface-card rounded-2xl px-5 py-5 sm:px-6"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                    <div>
-                      <h2
-                        id="planner-roadmap-heading"
-                        className="text-sm font-semibold text-ink"
-                      >
-                        Modul Link Planning Lanjutan
-                      </h2>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        Seluruh komponen di bawah belum aktif dan akan dibangun
-                        sesuai urutan roadmap tanpa API berbayar.
-                      </p>
-                    </div>
-                    <Badge variant="neutral">Terjadwal Fase 8</Badge>
-                  </div>
-
-                  <div className="divide-y divide-border">
-                    {PLANNER_UPCOMING_ITEMS.map((item) => (
-                      <div
-                        key={item.title}
-                        className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink">
-                            {item.title}
-                          </p>
-                          <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-                            {item.detail}
-                          </p>
-                        </div>
-                        <Badge variant="neutral" mono className="self-start">
-                          {item.phase}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
+                  <RfCalculator
+                    selectedBand={selectedBand}
+                    presets={PRESET_SCENARIOS}
+                    activePresetId={activePresetId}
+                    onSelectPreset={handleSelectPreset}
+                    linkInput={linkBudgetInput}
+                    linkResult={linkBudgetResult}
+                    onLinkParamsChange={(patch) => {
+                      setActivePresetId(null);
+                      setLinkParams((prev) => ({ ...prev, ...patch }));
+                    }}
+                    onFreqMHzChange={(nextFreq) => {
+                      setCustomFreqOverride(
+                        nextFreq === null
+                          ? null
+                          : { bandId: selectedBand.id, freqMHz: nextFreq },
+                      );
+                    }}
+                    onTowerHeightsChange={(txH, rxH) => {
+                      setTxTowerHeightM(txH);
+                      setRxTowerHeightM(rxH);
+                    }}
+                    rainPreset={rainPreset}
+                    onRainChange={(preset, rate) => {
+                      setRainPreset(preset);
+                      setRainRateMmHr(rate);
+                    }}
+                    liveWeather={liveWeather}
+                    weatherStatus={weatherStatus}
+                    weatherMessage={weatherMessage}
+                    onWeatherStateChange={({ weather, status, message }) => {
+                      setLiveWeather(weather);
+                      setWeatherStatus(status);
+                      setWeatherMessage(message);
+                    }}
+                    txPoint={txPoint}
+                    rxPoint={rxPoint}
+                  />
                 </section>
               </motion.div>
             )}
@@ -659,14 +1154,14 @@ export default function App() {
                     style={{ backgroundColor: selectedCatMeta.hex }}
                     aria-hidden="true"
                   />
-                  <div className="flex flex-col gap-4 border-b border-border px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="min-w-0 space-y-1">
                       <p className="text-xs font-medium text-ink-muted">
                         Pita Referensi Aktif (tersinkron dengan URL)
                       </p>
                       <h2
                         id="intel-active-band-heading"
-                        className="text-lg font-semibold text-ink"
+                        className="text-base font-semibold text-ink sm:text-lg"
                       >
                         {selectedBand.name}
                       </h2>
@@ -691,44 +1186,53 @@ export default function App() {
                       Lihat Spesifikasi Pita
                     </Button>
                   </div>
-
-                  <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-                    <div className="space-y-3 px-5 py-6 sm:px-6">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-ink">
-                          Kepemilikan Spektrum Operator
-                        </h3>
-                        <Badge variant="neutral" mono>
-                          Task 6.4 / 8.4
-                        </Badge>
-                      </div>
-                      <p className="text-xs leading-relaxed text-ink-muted">
-                        Dataset lokal operator Indonesia (memisahkan merek
-                        komersial seperti Telkomsel, Indosat Ooredoo Hutchison,
-                        dan XLSmart dari entitas hukum pemegang izin) belum
-                        dimuat pada tahap ini agar tidak menampilkan angka tanpa
-                        sumber terverifikasi.
-                      </p>
-                    </div>
-
-                    <div className="space-y-3 px-5 py-6 sm:px-6">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-ink">
-                          Katalog Perangkat &amp; Chipset
-                        </h3>
-                        <Badge variant="neutral" mono>
-                          Task 6.4 / 8.4
-                        </Badge>
-                      </div>
-                      <p className="text-xs leading-relaxed text-ink-muted">
-                        Katalog smartphone 4G/5G, router Wi-Fi, modul IoT/LoRa,
-                        dan chipset dengan referensi dukungan band 3GPP serta
-                        catatan sertifikasi Komdigi/DJID akan dihubungkan
-                        langsung ke pita aktif pada Fase 6.4 dan Fase 8.4.
-                      </p>
-                    </div>
-                  </div>
                 </section>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <SegmentedControl
+                    layoutId="intel-subtab-pill"
+                    options={INTELLIGENCE_TAB_OPTIONS}
+                    value={intelTab}
+                    onChange={setIntelTab}
+                    ariaLabel="Pilih tampilan Intelijen RF"
+                    size="md"
+                  />
+                </div>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  {intelTab === 'operators' ? (
+                    <motion.div
+                      key="intel-operators"
+                      id="intel-panel-operators"
+                      role="tabpanel"
+                      aria-labelledby="intel-tab-operators"
+                      {...PANEL_MOTION}
+                    >
+                      <OperatorExplorer
+                        operators={TELECOM_OPERATORS}
+                        holdings={OPERATOR_SPECTRUM_HOLDINGS}
+                        bands={SPECTRUM_BANDS}
+                        selectedBand={selectedBand}
+                        onSelectBand={handleSelectBand}
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="intel-devices"
+                      id="intel-panel-devices"
+                      role="tabpanel"
+                      aria-labelledby="intel-tab-devices"
+                      {...PANEL_MOTION}
+                    >
+                      <DeviceExplorer
+                        devices={DEVICE_CATALOG}
+                        bands={SPECTRUM_BANDS}
+                        selectedBand={selectedBand}
+                        onSelectBand={handleSelectBand}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <section
                   aria-labelledby="intel-provenance-heading"
@@ -779,8 +1283,26 @@ export default function App() {
                 ITU Radio Regulations 2024
               </p>
               <p className="text-xs text-ink-muted">
-                Alat referensi edukatif frontend statis, bukan pengganti dokumen
-                resmi regulator.
+                Peta:{' '}
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  © OpenStreetMap contributors
+                </a>{' '}
+                · Geocoding, Elevasi &amp; Cuaca:{' '}
+                <a
+                  href="https://open-meteo.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Open-Meteo
+                </a>{' '}
+                · Alat referensi edukatif statis, bukan pengganti dokumen resmi
+                regulator.
               </p>
             </div>
 

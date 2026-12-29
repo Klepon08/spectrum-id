@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { LICENSE_TYPE_META } from '../data/spectrumBands';
-import type { LicenseType } from '../types/spectrum';
+import { LICENSE_TYPE_META, SPECTRUM_BANDS } from '../data/spectrumBands';
+import type { LicenseType, VerificationStatus } from '../types/spectrum';
+import { VerificationBadge } from './ui/Badge';
 import { Button } from './ui/Button';
 
 export interface RegulationModalProps {
@@ -14,6 +15,32 @@ const LICENSE_ORDER: readonly LicenseType[] = [
   'izin-pita',
   'isr',
   'izin-kelas',
+];
+
+const PROVENANCE_ITEMS: readonly {
+  status: VerificationStatus;
+  description: string;
+}[] = [
+  {
+    status: 'VERIFIED',
+    description:
+      'Terkonfirmasi langsung pada dokumen resmi regulator (TASFRI / rilis Komdigi) atau lembar spesifikasi pabrikan.',
+  },
+  {
+    status: 'PARTIALLY_VERIFIED',
+    description:
+      'Rujukan utama tersedia, namun sebagian detail teknis atau angka alokasi spesifik belum diverifikasi dari SK primer.',
+  },
+  {
+    status: 'UNVERIFIED',
+    description:
+      'Catatan belum memiliki konfirmasi sumber primer dan ditampilkan secara transparan tanpa nilai spekulatif.',
+  },
+  {
+    status: 'HISTORICAL',
+    description:
+      'Data entitas lama atau alokasi pra-konsolidasi yang disimpan untuk konteks riwayat korporasi.',
+  },
 ];
 
 export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
@@ -205,6 +232,82 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
               </section>
 
               <section
+                aria-labelledby="reg-attribution-heading"
+                className="space-y-2 border-t border-border pt-4"
+              >
+                <h3
+                  id="reg-attribution-heading"
+                  className="text-xs font-semibold text-ink"
+                >
+                  Atribusi Data Geospasial &amp; Cuaca
+                </h3>
+                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                  <li>
+                    <span className="font-semibold text-ink">
+                      OpenStreetMap
+                    </span>{' '}
+                    (
+                    <a
+                      href="https://www.openstreetmap.org/copyright"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      © OpenStreetMap contributors
+                    </a>
+                    ) sebagai sumber tile peta interaktif pada Link Planner,
+                    tersedia di bawah lisensi terbuka ODbL tanpa API key.
+                  </li>
+                  <li>
+                    <span className="font-semibold text-ink">Open-Meteo</span> (
+                    <a
+                      href="https://open-meteo.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent underline underline-offset-2 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      open-meteo.com
+                    </a>
+                    ) untuk layanan Geocoding Indonesia, Elevation API (profil
+                    kontur tanah), dan Weather API (curah hujan, suhu, dan
+                    kelembapan titik tengah). Saat jaringan tidak tersedia atau
+                    timeout, aplikasi beralih otomatis ke{' '}
+                    <span className="font-medium text-ink">
+                      Mode Offline / Manual
+                    </span>
+                    .
+                  </li>
+                </ul>
+              </section>
+
+              <section
+                aria-labelledby="reg-provenance-heading"
+                className="space-y-2 border-t border-border pt-4"
+              >
+                <h3
+                  id="reg-provenance-heading"
+                  className="text-xs font-semibold text-ink"
+                >
+                  Kebijakan Status Verifikasi Sumber (GTRID-Lite)
+                </h3>
+                <div className="divide-y divide-border border-y border-border">
+                  {PROVENANCE_ITEMS.map((item) => (
+                    <div
+                      key={item.status}
+                      className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
+                    >
+                      <div className="sm:w-44 sm:shrink-0">
+                        <VerificationBadge status={item.status} />
+                      </div>
+                      <p className="text-xs leading-relaxed text-ink-muted">
+                        {item.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section
                 aria-labelledby="reg-disclaimer-heading"
                 className="space-y-1.5 border-t border-border pt-4 text-xs leading-relaxed"
               >
@@ -217,12 +320,14 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
                 <p className="text-ink-muted">
                   <span className="font-medium text-ink">spectrum-id</span>{' '}
                   adalah alat bantu edukatif dan referensi cepat untuk
-                  mahasiswa, pembelajar telekomunikasi, maupun praktisi RF (23
-                  pita utama terkurasi saat ini). Perhitungan propagasi aktif
-                  memakai model ideal ruang bebas (
-                  <span className="rf-num text-ink">FSPL</span>) tanpa faktor
-                  redaman hujan, halangan bangunan, gain antena, atau
-                  interferensi lingkungan.
+                  mahasiswa, pembelajar telekomunikasi, maupun praktisi RF (
+                  {SPECTRUM_BANDS.length} pita utama terkurasi saat ini).
+                  Tampilan pratinjau dan mode Pembanding memakai model ideal
+                  ruang bebas (<span className="rf-num text-ink">FSPL</span>),
+                  sedangkan Link Planner menambahkan estimasi kelengkungan bumi
+                  (<span className="rf-num text-ink">k = 4/3</span>), Zona
+                  Fresnel ke-1, aproksimasi difraksi ITU-R P.526, serta model
+                  redaman hujan tropis.
                 </p>
                 <p className="text-ink-muted">
                   Untuk pengajuan izin, alokasi kanal rinci, atau sertifikasi

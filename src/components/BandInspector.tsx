@@ -7,7 +7,7 @@ import {
 } from '../data/spectrumBands';
 import { formatFrequency, getBandCenterFrequencyMHz } from '../lib/rfMath';
 import type { DuplexMode, SpectrumBand } from '../types/spectrum';
-import { Badge } from './ui/Badge';
+import { Badge, VerificationBadge } from './ui/Badge';
 import { Button } from './ui/Button';
 
 export interface BandInspectorProps {
@@ -163,13 +163,47 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
                 )}
               </>
             )}
+            {band.eirpLimit && (
+              <div className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-ink-muted">Batas EIRP Regulasi</dt>
+                <dd className="rf-num text-right font-semibold text-ink">
+                  &lt;= {band.eirpLimit.maxEirpDbm} dBm
+                  {band.eirpLimit.indoorOnly ? ' (Indoor)' : ''}
+                </dd>
+              </div>
+            )}
             <div className="flex items-baseline justify-between gap-4 py-2.5">
               <dt className="text-ink-muted">Regulasi</dt>
               <dd className="text-right font-semibold text-ink">
                 TASFRI 2026 (Komdigi)
               </dd>
             </div>
+            {band.provenance && (
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-ink-muted">Status Verifikasi</dt>
+                <dd className="text-right">
+                  <VerificationBadge
+                    status={band.provenance.status}
+                    title={band.provenance.documentTitle}
+                  />
+                </dd>
+              </div>
+            )}
           </dl>
+
+          {band.eirpLimit && (
+            <p className="mt-2.5 text-[11px] leading-relaxed text-ink-muted">
+              <span className="font-semibold text-ink">Catatan EIRP:</span>{' '}
+              {band.eirpLimit.notes}
+            </p>
+          )}
+
+          {band.provenance && (
+            <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+              <span className="font-semibold text-ink">Sumber:</span>{' '}
+              {band.provenance.documentTitle} ({band.provenance.sourceOrg}).
+            </p>
+          )}
 
           {!hasFddSplit && (
             <p className="mt-2 text-xs leading-relaxed text-ink-muted">
