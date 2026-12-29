@@ -36,6 +36,37 @@ const ghzFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 4,
 });
 
+const distanceFormatter = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+
+const fsplFormatter = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const wavelengthMeterFormatter = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 4,
+});
+
+const wavelengthCmFormatter = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function hasExactBand3gppToken(band: SpectrumBand, needle: string): boolean {
+  if (!band.band3gpp) {
+    return false;
+  }
+  const tokens = band.band3gpp
+    .toLowerCase()
+    .split(/[\s/,]+/)
+    .filter(Boolean);
+  return tokens.includes(needle);
+}
+
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
@@ -136,16 +167,31 @@ export function findMatchingBands(
   }
 
   const needle = trimmedQuery.toLowerCase();
+  const directMatches = filteredByFacet
+    .filter((band) => {
+      const primaryFields = [
+        band.id,
+        band.name,
+        band.shortLabel,
+        band.band3gpp ?? '',
+      ];
+      return primaryFields.some((field) =>
+        field.toLowerCase().includes(needle),
+      );
+    })
+    .sort((a, b) => {
+      const aExact = hasExactBand3gppToken(a, needle) ? 0 : 1;
+      const bExact = hasExactBand3gppToken(b, needle) ? 0 : 1;
+      return aExact - bExact;
+    });
+
+  if (directMatches.length > 0) {
+    return directMatches;
+  }
+
   return filteredByFacet.filter((band) => {
-    const searchableFields = [
-      band.id,
-      band.name,
-      band.shortLabel,
-      band.band3gpp ?? '',
-      band.indonesiaContext,
-      ...band.typicalUses,
-    ];
-    return searchableFields.some((field) =>
+    const secondaryFields = [band.indonesiaContext, ...band.typicalUses];
+    return secondaryFields.some((field) =>
       field.toLowerCase().includes(needle),
     );
   });
@@ -270,12 +316,36 @@ export function getBandCenterFrequencyMHz(band: SpectrumBand): number {
  */
 export function formatFrequency(freqMHz: number): string {
   if (!Number.isFinite(freqMHz) || freqMHz <= 0) {
-    return '—';
+    return 'N/A';
   }
   if (freqMHz >= 1000) {
     return `${ghzFormatter.format(freqMHz / 1000)} GHz`;
   }
   return `${mhzFormatter.format(freqMHz)} MHz`;
+}
+
+/** Formats distance in kilometers with Indonesian locale decimals. */
+export function formatDistanceKm(distanceKm: number): string {
+  return Number.isFinite(distanceKm)
+    ? distanceFormatter.format(distanceKm)
+    : 'N/A';
+}
+
+/** Formats FSPL in dB with 2 fixed Indonesian locale decimals. */
+export function formatFsplDb(fsplDb: number): string {
+  return Number.isFinite(fsplDb) ? fsplFormatter.format(fsplDb) : 'N/A';
+}
+
+/** Formats wavelength in meters (3–4 decimals) for RF readouts. */
+export function formatWavelengthMeters(meters: number): string {
+  return Number.isFinite(meters)
+    ? wavelengthMeterFormatter.format(meters)
+    : 'N/A';
+}
+
+/** Formats wavelength in centimeters (2 fixed decimals) for RF readouts. */
+export function formatWavelengthCm(cm: number): string {
+  return Number.isFinite(cm) ? wavelengthCmFormatter.format(cm) : 'N/A';
 }
 
 /**

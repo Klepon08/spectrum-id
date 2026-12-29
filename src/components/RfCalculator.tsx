@@ -1,5 +1,5 @@
+import { RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Calculator, Link2, RotateCcw } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -14,11 +14,17 @@ import {
 import { SERVICE_CATEGORY_META } from '../data/spectrumBands';
 import {
   calculateRfParameters,
+  formatDistanceKm,
   formatFrequency,
+  formatFsplDb,
+  formatWavelengthCm,
+  formatWavelengthMeters,
   generateFsplCurve,
   getBandCenterFrequencyMHz,
 } from '../lib/rfMath';
 import type { FsplCurvePoint, SpectrumBand } from '../types/spectrum';
+import { Button } from './ui/Button';
+import { KpiMetric } from './ui/KpiMetric';
 
 export interface RfCalculatorProps {
   selectedBand: SpectrumBand;
@@ -27,26 +33,6 @@ export interface RfCalculatorProps {
 const DISTANCE_PRESETS_KM = [0.5, 1, 5, 10, 25] as const;
 const MAX_DISTANCE_KM = 50;
 const MIN_DISTANCE_KM = 0.1;
-
-const fsplFormatter = new Intl.NumberFormat('id-ID', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const wavelengthMeterFormatter = new Intl.NumberFormat('id-ID', {
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 4,
-});
-
-const wavelengthCmFormatter = new Intl.NumberFormat('id-ID', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const distanceFormatter = new Intl.NumberFormat('id-ID', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 1,
-});
 
 interface FsplTooltipPayloadItem {
   payload?: FsplCurvePoint;
@@ -64,12 +50,12 @@ function FsplChartTooltip({ active, payload }: FsplTooltipProps) {
   }
 
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
+    <div className="surface-elevated rounded-xl px-3 py-2">
       <p className="rf-num text-[11px] font-medium text-ink-muted">
-        Jarak: {distanceFormatter.format(point.distanceKm)} km
+        Jarak: {formatDistanceKm(point.distanceKm)} km
       </p>
       <p className="rf-num mt-0.5 text-xs font-semibold text-ink">
-        FSPL: {fsplFormatter.format(point.fsplDb)} dB
+        FSPL: {formatFsplDb(point.fsplDb)} dB
       </p>
     </div>
   );
@@ -125,122 +111,99 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
   const activeFsplRounded = Math.round(rfResult.fsplDb * 100) / 100;
   const gradientId = `fspl-area-${selectedBand.category}`;
 
-  const handleManualFreqChange = (value: string) => {
-    setManualOverride({ bandId: selectedBand.id, value });
-  };
-
-  const handleSyncToBand = () => {
-    setManualOverride(null);
-  };
-
   return (
-    <section
-      aria-labelledby="rf-calculator-heading"
-      className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5"
-    >
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-          <h2
-            id="rf-calculator-heading"
-            className="text-sm font-semibold text-ink"
-          >
-            Kalkulator RF (λ &amp; FSPL)
-          </h2>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-0">
+      <div className="min-w-0 space-y-5 lg:col-span-5 lg:border-r lg:border-border lg:pr-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <p className="text-ink-muted">
+            Sumber:{' '}
+            {isManualMode ? (
+              <span className="font-medium text-ink">Input manual</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: catMeta.hex }}
+                  aria-hidden="true"
+                />
+                {selectedBand.shortLabel} (frekuensi tengah)
+              </span>
+            )}
+          </p>
+
+          {isManualMode && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setManualOverride(null)}
+              aria-label={`Kembalikan frekuensi ke tengah pita ${selectedBand.shortLabel}`}
+            >
+              <RotateCcw className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+              <span>Ikuti Pita Aktif</span>
+            </Button>
+          )}
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-            isManualMode
-              ? 'border-border bg-canvas text-ink-muted'
-              : `${catMeta.badgeClass}`
-          }`}
-        >
-          <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>
-            {isManualMode
-              ? 'Frekuensi manual'
-              : `Sinkron: ${selectedBand.shortLabel}`}
-          </span>
-        </span>
-      </div>
-
-      {/* Controls: Frequency & Distance */}
-      <div className="mt-4 grid grid-cols-1 gap-4 rounded-lg border border-border bg-canvas/60 p-3.5 sm:grid-cols-2">
-        {/* Frequency control */}
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="rf-calc-freq-input"
-              className="text-xs font-medium text-ink"
-            >
-              Frekuensi (MHz)
-            </label>
-            {isManualMode && (
-              <button
-                type="button"
-                onClick={handleSyncToBand}
-                aria-label={`Kembalikan frekuensi ke tengah pita ${selectedBand.shortLabel}`}
-                className="inline-flex cursor-pointer items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cat-cellular"
-              >
-                <RotateCcw className="h-3 w-3 text-ink-muted" aria-hidden="true" />
-                <span>Ikuti Pita Aktif</span>
-              </button>
-            )}
-          </div>
-
-          <div className="mt-1.5 flex items-center rounded-lg border border-border bg-surface focus-within:border-cat-cellular focus-within:ring-2 focus-within:ring-cat-cellular/20">
+          <label
+            htmlFor="rf-calc-freq-input"
+            className="text-xs font-semibold text-ink"
+          >
+            Frekuensi Kerja (MHz)
+          </label>
+          <div className="mt-1.5 flex min-h-[44px] items-center rounded-xl border border-border-control bg-surface-subtle transition-colors focus-within:border-accent focus-within:bg-surface focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-accent">
             <input
               id="rf-calc-freq-input"
               type="text"
               inputMode="decimal"
               value={rawFreqInput}
-              onChange={(event) => handleManualFreqChange(event.target.value)}
+              onChange={(event) =>
+                setManualOverride({
+                  bandId: selectedBand.id,
+                  value: event.target.value,
+                })
+              }
               placeholder={String(centerFreqMHz)}
               aria-invalid={!isFreqInputValid}
               aria-describedby={
                 isFreqInputValid ? 'rf-calc-freq-help' : 'rf-calc-freq-error'
               }
-              className="rf-num w-full min-w-0 bg-transparent px-3 py-1.5 text-sm font-medium text-ink focus:outline-none"
+              className="rf-num w-full min-w-0 bg-transparent px-3 py-2 text-base font-medium text-ink focus:outline-none sm:text-sm"
             />
-            <span className="rf-num shrink-0 border-l border-border px-2.5 py-1.5 text-xs text-ink-muted">
+            <span className="rf-num shrink-0 border-l border-border px-3 py-2 text-xs text-ink-muted">
               MHz
             </span>
           </div>
-
           <p
             id={isFreqInputValid ? 'rf-calc-freq-help' : 'rf-calc-freq-error'}
             role={isFreqInputValid ? undefined : 'alert'}
-            className="mt-1 text-[11px] text-ink-muted"
+            className="mt-1.5 text-xs text-ink-muted"
           >
             {isFreqInputValid ? (
               <>
                 Setara{' '}
                 <span className="rf-num font-medium text-ink">
                   {formatFrequency(effectiveFreqMHz)}
-                </span>{' '}
-                {!isManualMode && '(tengah pita aktif)'}
+                </span>
               </>
             ) : (
-              <span className="text-cat-aviation">
+              <span className="font-medium text-status-danger-ink">
                 Masukkan angka frekuensi lebih dari 0 MHz.
               </span>
             )}
           </p>
         </div>
 
-        {/* Distance slider & quick presets */}
-        <div className="min-w-0">
-          <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 border-t border-border pt-4">
+          <div className="flex items-baseline justify-between gap-2">
             <label
               htmlFor="rf-calc-distance-slider"
-              className="text-xs font-medium text-ink"
+              className="text-xs font-semibold text-ink"
             >
-              Jarak Tempuh (km)
+              Jarak Propagasi
             </label>
-            <span className="rf-num text-xs font-semibold text-ink">
-              {distanceFormatter.format(distanceKm)} km
+            <span className="rf-num text-sm font-semibold text-ink">
+              {formatDistanceKm(distanceKm)} km
             </span>
           </div>
 
@@ -252,16 +215,16 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
             step={0.1}
             value={distanceKm}
             onChange={(event) => setDistanceKm(Number(event.target.value))}
-            aria-label="Geser jarak tempuh sinyal antara 0,1 sampai 50 kilometer"
-            aria-valuetext={`${distanceFormatter.format(distanceKm)} kilometer`}
-            style={{ accentColor: catMeta.hex }}
-            className="mt-2.5 h-2 w-full cursor-pointer appearance-none rounded-full bg-border"
+            aria-label="Geser jarak propagasi sinyal antara 0,1 sampai 50 kilometer"
+            aria-valuetext={`${formatDistanceKm(distanceKm)} kilometer`}
+            style={{ accentColor: 'var(--color-accent)' }}
+            className="my-1 min-h-[44px] w-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:my-2 sm:min-h-[28px]"
           />
 
           <div
             role="group"
             aria-label="Preset jarak cepat"
-            className="mt-2 flex flex-wrap gap-1.5"
+            className="flex flex-wrap gap-1.5"
           >
             {DISTANCE_PRESETS_KM.map((preset) => {
               const isActive = Math.abs(distanceKm - preset) < 0.05;
@@ -271,91 +234,73 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                   type="button"
                   onClick={() => setDistanceKm(preset)}
                   aria-pressed={isActive}
-                  aria-label={`Atur jarak ${distanceFormatter.format(preset)} kilometer`}
-                  className={`rf-num cursor-pointer rounded border px-1.5 py-0.5 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cat-cellular ${
+                  aria-label={`Atur jarak ${formatDistanceKm(preset)} kilometer`}
+                  className={`rf-num min-h-[44px] rounded-lg border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[32px] sm:px-2.5 ${
                     isActive
-                      ? 'border-ink bg-ink font-medium text-surface'
-                      : 'border-border bg-surface text-ink-muted hover:text-ink'
+                      ? 'border-accent-fill bg-accent-fill text-white'
+                      : 'border-border bg-surface-subtle text-ink hover:border-border-control hover:bg-canvas'
                   }`}
                 >
-                  {distanceFormatter.format(preset)} km
+                  {formatDistanceKm(preset)} km
                 </button>
               );
             })}
           </div>
         </div>
-      </div>
 
-      {/* Result Cards */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="min-w-0 rounded-lg border border-border bg-canvas/50 p-3.5">
-          <p className="text-[11px] font-medium text-ink-muted">
-            Panjang Gelombang (λ)
-          </p>
-          <p className="rf-num mt-1 text-lg font-semibold text-ink sm:text-xl">
-            {isFreqInputValid
-              ? `${wavelengthMeterFormatter.format(rfResult.wavelengthMeters)} m`
-              : '— m'}
-          </p>
-          <p className="rf-num mt-0.5 text-xs text-ink-muted">
-            {isFreqInputValid
-              ? `${wavelengthCmFormatter.format(rfResult.wavelengthCm)} cm`
-              : 'Menunggu frekuensi valid'}
-          </p>
+        <div className="grid grid-cols-1 gap-4 border-y border-border py-4 sm:grid-cols-2">
+          <KpiMetric
+            variant="plain"
+            label="Panjang Gelombang (λ)"
+            value={
+              isFreqInputValid
+                ? formatWavelengthMeters(rfResult.wavelengthMeters)
+                : 'N/A'
+            }
+            unit={isFreqInputValid ? 'm' : undefined}
+            sublabel={
+              isFreqInputValid
+                ? `${formatWavelengthCm(rfResult.wavelengthCm)} cm`
+                : 'Masukkan frekuensi valid'
+            }
+          />
+          <KpiMetric
+            variant="plain"
+            label="Redaman Ruang Bebas (FSPL)"
+            value={isFreqInputValid ? formatFsplDb(rfResult.fsplDb) : 'N/A'}
+            unit={isFreqInputValid ? 'dB' : undefined}
+            tone={isFreqInputValid ? 'accent' : 'default'}
+            sublabel={rfResult.relativeRangeLabel}
+          />
         </div>
 
-        <div className="min-w-0 rounded-lg border border-border bg-canvas/50 p-3.5">
-          <p className="text-[11px] font-medium text-ink-muted">
-            Free-Space Path Loss (FSPL)
-          </p>
-          <p className="rf-num mt-1 text-lg font-semibold text-ink sm:text-xl">
-            {isFreqInputValid
-              ? `${fsplFormatter.format(rfResult.fsplDb)} dB`
-              : '— dB'}
-          </p>
-          <p className="rf-num mt-0.5 text-xs text-ink-muted">
-            pada jarak {distanceFormatter.format(distanceKm)} km
-          </p>
-        </div>
-      </div>
-
-      {/* Relative range & formulas */}
-      <div className="mt-3 flex flex-col gap-1.5 rounded-lg border border-border bg-canvas/40 px-3.5 py-2.5 text-xs">
-        <p className="text-ink">
-          <span className="font-medium text-ink-muted">
-            Karakteristik Jangkauan:
-          </span>{' '}
-          <span className="font-medium">{rfResult.relativeRangeLabel}</span>
-        </p>
         <p className="rf-num text-[11px] leading-relaxed text-ink-muted">
-          λ = c / f · FSPL = 20·log₁₀(d_km) + 20·log₁₀(f_MHz) + 32,44
+          λ = c / f (c = 299.792.458 m/s) · FSPL = 20·log₁₀(d_km) +
+          20·log₁₀(f_MHz) + 32,44
         </p>
       </div>
 
-      {/* FSPL Curve Chart (Recharts v3) */}
-      <div className="mt-4">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-xs font-semibold text-ink">
-            Kurva Redaman Ruang Bebas vs. Jarak
+      <div className="min-w-0 lg:col-span-7 lg:pl-6">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold text-ink">
+            Berapa dB redaman ruang bebas terhadap jarak?
           </h3>
-          <span className="rf-num text-[11px] text-ink-muted">
-            0,1 – 50 km
-          </span>
+          <span className="rf-num text-xs text-ink-muted">0,1 - 50 km</span>
         </div>
 
         {isFreqInputValid && curveData.length > 0 ? (
-          <div className="h-[260px] w-full min-w-0 rounded-lg border border-border bg-surface p-2">
+          <div className="h-[320px] w-full min-w-0 border-y border-border bg-surface py-2">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={curveData}
-                margin={{ top: 12, right: 14, left: -8, bottom: 4 }}
+                margin={{ top: 12, right: 16, left: 0, bottom: 8 }}
               >
                 <defs>
                   <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                     <stop
                       offset="5%"
                       stopColor={catMeta.hex}
-                      stopOpacity={0.18}
+                      stopOpacity={0.14}
                     />
                     <stop
                       offset="95%"
@@ -366,7 +311,7 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                 </defs>
 
                 <CartesianGrid
-                  stroke="#e2e8f0"
+                  stroke="var(--color-chart-grid)"
                   strokeDasharray="3 3"
                   vertical={false}
                 />
@@ -376,11 +321,13 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                   type="number"
                   domain={[0, MAX_DISTANCE_KM]}
                   ticks={[0, 10, 20, 30, 40, 50]}
+                  minTickGap={18}
+                  tickMargin={8}
                   tickFormatter={(value: number) => `${value} km`}
-                  stroke="#cbd5e1"
+                  stroke="var(--color-chart-axis)"
                   tick={{
                     fontSize: 11,
-                    fill: '#475569',
+                    fill: 'var(--color-chart-tick)',
                     fontFamily: 'var(--font-mono)',
                   }}
                 />
@@ -388,11 +335,12 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                 <YAxis
                   domain={yDomain}
                   tickFormatter={(value: number) => `${value} dB`}
-                  stroke="#cbd5e1"
-                  width={62}
+                  stroke="var(--color-chart-axis)"
+                  width={58}
+                  tickMargin={6}
                   tick={{
                     fontSize: 11,
-                    fill: '#475569',
+                    fill: 'var(--color-chart-tick)',
                     fontFamily: 'var(--font-mono)',
                   }}
                 />
@@ -403,7 +351,7 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                   x={distanceKm}
                   stroke={catMeta.hex}
                   strokeDasharray="4 4"
-                  strokeOpacity={0.7}
+                  strokeOpacity={0.8}
                 />
 
                 <Area
@@ -416,7 +364,7 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                   activeDot={{
                     r: 4,
                     fill: catMeta.hex,
-                    stroke: '#ffffff',
+                    stroke: 'var(--color-surface)',
                     strokeWidth: 2,
                   }}
                 />
@@ -426,18 +374,19 @@ export function RfCalculator({ selectedBand }: RfCalculatorProps) {
                   y={activeFsplRounded}
                   r={5}
                   fill={catMeta.hex}
-                  stroke="#ffffff"
+                  stroke="var(--color-surface)"
                   strokeWidth={2}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="flex h-[260px] w-full items-center justify-center rounded-lg border border-dashed border-border bg-canvas px-4 text-center text-xs text-ink-muted">
-            Masukkan frekuensi valid (&gt; 0 MHz) untuk menampilkan kurva FSPL.
+          <div className="flex h-[320px] w-full items-center justify-center rounded-xl border border-dashed border-border-strong bg-surface-subtle px-4 text-center text-xs text-ink-muted">
+            Masukkan frekuensi valid (lebih dari 0 MHz) untuk menampilkan kurva
+            FSPL.
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }
