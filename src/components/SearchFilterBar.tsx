@@ -436,7 +436,7 @@ export function CompactFilterPopover({
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Mobile backdrop sheet overlay (Apple HIG compact presentation) */}
+            {/* Mobile filter sheet backdrop */}
             <motion.div
               key="filter-sheet-backdrop"
               initial={{ opacity: 0 }}

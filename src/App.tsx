@@ -879,7 +879,7 @@ export default function App() {
                   onSelectBand={handleSelectBand}
                 />
 
-                {/* 2-Column Split: Mini Link Analysis (Map + Fresnel + KPIs) | Calm Band Inspector */}
+                {/* Link preview & band inspector */}
                 <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
                   <div className="min-w-0 lg:col-span-7 xl:col-span-8">
                     <PropagationPreview
@@ -905,7 +905,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Open Hairline Context Band (depth via rhythm, no extra card box) */}
+                {/* Usage & regulation notes */}
                 <section
                   aria-label={`Konteks regulasi dan penggunaan ${selectedBand.shortLabel}`}
                   className="grid grid-cols-1 divide-y divide-border border-t border-b border-border md:grid-cols-2 md:divide-x md:divide-y-0"

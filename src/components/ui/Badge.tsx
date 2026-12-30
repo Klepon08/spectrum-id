@@ -22,7 +22,7 @@ export interface BadgeProps {
   children: ReactNode;
 }
 
-/* Borderless Liquid Glass pills with specular top rim and colored ambient shadow hint */
+/* Badge color variants */
 const VARIANT_CLASSES: Record<
   BadgeVariant,
   { pill: string; dot: string }

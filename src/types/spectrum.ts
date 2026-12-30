@@ -42,7 +42,7 @@ export interface FrequencySubRange {
 export type WorkspaceView = 'spectrum' | 'planner' | 'compare' | 'intelligence';
 
 /**
- * Status verifikasi sumber data untuk disiplin provenance GTRID-Lite.
+ * Status verifikasi sumber data.
  */
 export type VerificationStatus =
   | 'VERIFIED'
@@ -130,7 +130,7 @@ export interface OperatorSpectrumHolding {
 }
 
 /**
- * Kategori perangkat, router, modul IoT, dan chipset pada katalog GTRID-Lite.
+ * Kategori perangkat, router, modul IoT, dan chipset.
  */
 export type DeviceCategory =
   | 'smartphone'
