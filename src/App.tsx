@@ -1421,7 +1421,7 @@ export default function App() {
                     </h2>
                     <p className="mt-0.5 text-xs text-ink-muted">
                       Setiap catatan pita, operator, dan perangkat pada
-                      GTRID-Lite wajib membawa salah satu status verifikasi
+                      direktori ini wajib membawa salah satu status verifikasi
                       berikut.
                     </p>
                   </div>

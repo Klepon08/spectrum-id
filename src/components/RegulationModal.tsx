@@ -286,7 +286,7 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
                   id="reg-provenance-heading"
                   className="text-xs font-semibold text-ink"
                 >
-                  Kebijakan Status Verifikasi Sumber (GTRID-Lite)
+                  Kebijakan Status Verifikasi Sumber
                 </h3>
                 <div className="divide-y divide-border border-y border-border">
                   {PROVENANCE_ITEMS.map((item) => (

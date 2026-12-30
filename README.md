@@ -4,6 +4,8 @@ Aplikasi web untuk mengeksplorasi alokasi spektrum frekuensi radio Indonesia ber
 
 Pengembangan aplikasi ini berangkat dari kebutuhan rujukan cepat terhadap dokumen TASFRI yang tebal dan padat. Melalui antarmuka visual, pengguna dapat memeriksa rentang pita, skema perizinan (IPFR, ISR, dan Izin Kelas), serta memperkirakan kelayakan lintasan *line-of-sight* untuk keperluan studi maupun perancangan awal sistem telekomunikasi. Seluruh proses komputasi dijalankan langsung di sisi peramban tanpa memerlukan peladen (*backend*).
 
+**Demo Langsung:** [https://spectrum-id.vercel.app](https://spectrum-id.vercel.app)
+
 ![Tampilan utama spectrum-id](docs/screenshots/spectrum-light.jpg)
 
 ## Tangkapan Layar
