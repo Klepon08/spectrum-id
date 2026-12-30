@@ -2,6 +2,7 @@ import { CloudRain, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ReferenceDot,
@@ -315,13 +316,13 @@ export function RfCalculator({
                   onSelectPreset(preset);
                 }}
                 aria-pressed={isActive}
-                className={`flex min-h-[58px] min-w-0 flex-col items-start justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`flex min-h-[58px] min-w-0 flex-col items-start justify-between rounded-xl px-3.5 py-2.5 text-left backdrop-blur-md transition-[background-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isActive
-                    ? 'border-accent bg-accent-soft/80 text-ink ring-1 ring-accent'
-                    : 'border-border bg-surface-subtle text-ink hover:border-border-control hover:bg-canvas'
+                    ? 'bg-sky-500/[0.12] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_4px_14px_-4px_rgba(0,98,214,0.34)] dark:bg-sky-400/[0.18] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(56,189,248,0.4)]'
+                    : 'bg-white/60 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_2px_8px_-3px_rgba(13,19,32,0.12)] hover:bg-white/88 dark:bg-white/[0.06] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_-3px_rgba(0,0,0,0.45)] dark:hover:bg-white/[0.12]'
                 }`}
               >
-                <span className="line-clamp-1 text-xs font-semibold text-ink">
+                <span className="text-xs leading-snug font-semibold text-ink">
                   {preset.title}
                 </span>
                 <span className="rf-num mt-1 text-[11px] text-ink-muted">
@@ -644,7 +645,13 @@ export function RfCalculator({
                   onChange={(event) => {
                     const val = parseNumericField(event.target.value);
                     if (val !== null && val >= 0 && val <= 200) {
-                      onRainChange('moderate', val);
+                      const nextPreset: RainConditionPreset =
+                        val === 0
+                          ? 'clear'
+                          : val === 75
+                            ? 'tropical-heavy'
+                            : 'moderate';
+                      onRainChange(nextPreset, val);
                     }
                   }}
                   className="rf-num min-h-[44px] w-20 rounded-xl border border-border-control bg-surface-subtle px-2.5 py-1 text-base text-ink focus:border-accent focus:bg-surface focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:min-h-[34px] sm:text-xs"
@@ -668,10 +675,10 @@ export function RfCalculator({
                     type="button"
                     onClick={() => onRainChange(item.preset, item.rateMmHr)}
                     aria-pressed={isActive}
-                    className={`min-h-[44px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[32px] ${
+                    className={`min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-medium backdrop-blur-md transition-[background-color,box-shadow,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[32px] ${
                       isActive
-                        ? 'border-accent-fill bg-accent-fill text-white'
-                        : 'border-border bg-surface-subtle text-ink hover:border-border-control hover:bg-canvas'
+                        ? 'bg-accent-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_10px_-2px_rgba(0,98,214,0.42)] hover:bg-accent-fill-hover'
+                        : 'bg-white/66 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_2px_6px_-2px_rgba(13,19,32,0.12)] hover:bg-white/90 dark:bg-white/[0.08] dark:text-[#e2e8f0] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_6px_-2px_rgba(0,0,0,0.45)] dark:hover:bg-white/[0.15]'
                     }`}
                   >
                     {item.label}
@@ -826,7 +833,7 @@ export function RfCalculator({
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={signalCurveData}
-                  margin={{ top: 12, right: 16, left: 0, bottom: 8 }}
+                  margin={{ top: 12, right: 18, left: 6, bottom: 12 }}
                 >
                   <CartesianGrid
                     stroke="var(--color-chart-grid)"
@@ -837,10 +844,12 @@ export function RfCalculator({
                     dataKey="distanceKm"
                     type="number"
                     domain={[0, chartMaxDistKm]}
+                    minTickGap={24}
+                    tickMargin={8}
                     tickFormatter={(v: number) => `${Math.round(v)} km`}
                     stroke="var(--color-chart-axis)"
                     tick={{
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fill: 'var(--color-chart-tick)',
                       fontFamily: 'var(--font-mono)',
                     }}
@@ -849,22 +858,34 @@ export function RfCalculator({
                     domain={yDomain}
                     tickFormatter={(v: number) => `${v} dBm`}
                     stroke="var(--color-chart-axis)"
-                    width={62}
+                    width={74}
+                    tickMargin={6}
+                    padding={{ bottom: 8 }}
                     tick={{
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fill: 'var(--color-chart-tick)',
                       fontFamily: 'var(--font-mono)',
                     }}
                   />
                   <Tooltip content={<SignalChartTooltip />} />
+                  <Legend
+                    wrapperStyle={{
+                      fontSize: 12,
+                      paddingTop: 6,
+                    }}
+                    formatter={(value: string) => (
+                      <span style={{ color: 'var(--color-ink)' }}>{value}</span>
+                    )}
+                    iconType="plainline"
+                  />
                   <ReferenceLine
                     y={linkInput.rxSensitivityDbm}
-                    stroke="#dc2626"
+                    stroke="var(--color-status-danger-ink)"
                     strokeDasharray="4 4"
                     label={{
                       value: `Rx Sens ${linkInput.rxSensitivityDbm} dBm`,
-                      position: 'insideBottomLeft',
-                      fill: '#dc2626',
+                      position: 'insideTopRight',
+                      fill: 'var(--color-status-danger-ink)',
                       fontSize: 10.5,
                     }}
                   />

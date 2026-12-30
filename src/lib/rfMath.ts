@@ -369,6 +369,30 @@ export function formatFrequency(freqMHz: number): string {
   return `${mhzFormatter.format(freqMHz)} MHz`;
 }
 
+/**
+ * Formats a frequency in MHz into a compact ruler tick label (MHz or GHz),
+ * stripping only fractional trailing zeros while preserving integer zeros
+ * (for example, 700 MHz stays "700 MHz", while 1800 MHz becomes "1,8 GHz").
+ */
+export function formatRulerTickLabel(freqMHz: number, spanMHz: number): string {
+  if (!Number.isFinite(freqMHz) || freqMHz <= 0) {
+    return 'N/A';
+  }
+  const safeSpan = Number.isFinite(spanMHz) && spanMHz > 0 ? spanMHz : 1000;
+  const trimFractional = (raw: string): string =>
+    raw.includes('.')
+      ? raw.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1')
+      : raw;
+
+  if (freqMHz >= 1000) {
+    const ghz = freqMHz / 1000;
+    const maxDecimals = safeSpan < 180 ? 3 : safeSpan < 1200 ? 2 : 1;
+    return `${trimFractional(ghz.toFixed(maxDecimals)).replace('.', ',')} GHz`;
+  }
+  const decimals = safeSpan < 30 ? 1 : Number.isInteger(freqMHz) ? 0 : 1;
+  return `${trimFractional(freqMHz.toFixed(decimals)).replace('.', ',')} MHz`;
+}
+
 /** Formats distance in kilometers with Indonesian locale decimals. */
 export function formatDistanceKm(distanceKm: number): string {
   return Number.isFinite(distanceKm)

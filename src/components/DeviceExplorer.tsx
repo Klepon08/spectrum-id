@@ -108,7 +108,7 @@ export function DeviceExplorer({
       {/* Compact Search & Filter Bar */}
       <section
         aria-label="Filter katalog perangkat dan chipset"
-        className="surface-card space-y-3 rounded-2xl p-4 sm:p-5"
+        className="surface-tonal space-y-3 rounded-2xl p-4 sm:p-5"
       >
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
@@ -223,11 +223,6 @@ export function DeviceExplorer({
           >
             Katalog Perangkat, Router, Modul IoT &amp; Chipset
           </h3>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Klik chip pita frekuensi untuk menjadikannya pita referensi aktif.
-            Nomor sertifikat DJID/SDPPI tidak dicantumkan tanpa pemeriksaan
-            registri primer.
-          </p>
         </div>
 
         {filteredDevices.length === 0 ? (
@@ -310,10 +305,10 @@ export function DeviceExplorer({
                             onClick={() => onSelectBand(band)}
                             aria-pressed={isCurrent}
                             aria-label={`Pilih pita ${band.name}`}
-                            className={`rf-num min-h-[32px] rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                            className={`rf-num min-h-[44px] rounded-lg px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md transition-[background-color,box-shadow,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[28px] sm:px-2 ${
                               isCurrent
-                                ? 'border-accent-fill bg-accent-fill text-white'
-                                : 'border-border bg-surface-subtle text-ink hover:border-border-control hover:bg-canvas'
+                                ? 'bg-accent-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_10px_-2px_rgba(0,98,214,0.42)] hover:bg-accent-fill-hover'
+                                : 'bg-white/66 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_2px_6px_-2px_rgba(13,19,32,0.12)] hover:bg-white/90 dark:bg-white/[0.08] dark:text-[#e2e8f0] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_6px_-2px_rgba(0,0,0,0.45)] dark:hover:bg-white/[0.15]'
                             }`}
                           >
                             {band.shortLabel}

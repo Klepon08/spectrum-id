@@ -66,6 +66,8 @@ function isRainPreset(value: unknown): value is RainConditionPreset {
   );
 }
 
+const NUMERIC_STRING_REGEX = /^-?\d+(?:\.\d+)?$/;
+
 function escapeCsvCell(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined) {
     return '';
@@ -73,10 +75,11 @@ function escapeCsvCell(value: string | number | boolean | null | undefined): str
 
   let text = String(value);
 
-  // Neutralize spreadsheet formula prefixes on free-text values only.
+  // Neutralize spreadsheet formula prefixes on free text while preserving numeric strings (e.g. -74.00, -5.36451).
   if (
     typeof value === 'string' &&
-    /^[=+\t\r@]/.test(text)
+    /^[=+\-\t\r@]/.test(text) &&
+    !NUMERIC_STRING_REGEX.test(text.trim())
   ) {
     text = `'${text}`;
   }
@@ -126,7 +129,7 @@ function triggerBlobDownload(
     anchor.click();
   } finally {
     anchor.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 
@@ -210,7 +213,7 @@ export function buildLinkReportCsv(payload: LinkReportCsvPayload): string {
 }
 
 /**
- * Triggers a client-side CSV download and cleans up the object URL immediately.
+ * Triggers a CSV download and revokes the object URL after a short delay.
  */
 export function downloadCsvReport(filename: string, csvContent: string): void {
   const safeName = sanitizeFilename(filename, '.csv');
@@ -418,6 +421,13 @@ function validateTerrainProfile(
     return {
       ok: false,
       error: 'Field data.terrainProfile wajib berupa daftar (array).',
+    };
+  }
+
+  if (raw.length > 500) {
+    return {
+      ok: false,
+      error: 'Profil elevasi melebihi batas maksimum 500 sampel.',
     };
   }
 

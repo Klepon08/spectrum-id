@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { LICENSE_TYPE_META, SPECTRUM_BANDS } from '../data/spectrumBands';
+import { DIALOG_MOTION, TRANSITION_BACKDROP } from '../lib/motion';
 import type { LicenseType, VerificationStatus } from '../types/spectrum';
 import { VerificationBadge } from './ui/Badge';
 import { Button } from './ui/Button';
@@ -113,8 +114,8 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4 dark:bg-black/65 no-print"
+          transition={TRANSITION_BACKDROP}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/28 p-3 backdrop-blur-[6px] sm:p-4 dark:bg-black/52 no-print"
           onClick={onClose}
         >
           <motion.div
@@ -123,12 +124,9 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="regulation-modal-title"
-            initial={{ opacity: 0, y: 12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            {...DIALOG_MOTION}
             onClick={(event) => event.stopPropagation()}
-            className="surface-elevated flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl"
+            className="surface-elevated flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
               <div className="min-w-0">
@@ -148,7 +146,7 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup modal referensi regulasi"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-surface text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-9"
+                className="surface-control flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink transition-[background-color,box-shadow] hover:bg-white/95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-9 dark:hover:bg-white/[0.16]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -340,7 +338,7 @@ export function RegulationModal({ isOpen, onClose }: RegulationModalProps) {
               </section>
             </div>
 
-            <div className="flex justify-end border-t border-border bg-surface-subtle px-5 py-3 sm:px-6">
+            <div className="flex justify-end border-t border-black/[0.06] bg-white/30 px-5 py-3 backdrop-blur-md sm:px-6 dark:border-white/[0.08] dark:bg-white/[0.03]">
               <Button
                 variant="primary"
                 size="sm"

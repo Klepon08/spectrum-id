@@ -114,7 +114,7 @@ export function OperatorExplorer({
       {/* Compact Controls Toolbar */}
       <section
         aria-label="Filter operator dan pita spektrum"
-        className="surface-card rounded-2xl p-4 sm:p-5"
+        className="surface-tonal rounded-2xl p-4 sm:p-5"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
@@ -125,7 +125,7 @@ export function OperatorExplorer({
               id="operator-filter-select"
               value={selectedOperatorId}
               onChange={(event) => setSelectedOperatorId(event.target.value)}
-              className="min-h-[44px] rounded-xl border border-border-control bg-surface-subtle px-3 py-1.5 text-base font-medium text-ink focus:border-accent focus:bg-surface focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:min-h-[36px] sm:text-xs"
+              className="surface-control min-h-[44px] rounded-xl px-3 py-1.5 text-base font-medium text-ink transition-[box-shadow,background-color] focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:min-h-[36px] sm:text-xs"
             >
               <option value="all">
                 {showHistorical
@@ -143,10 +143,10 @@ export function OperatorExplorer({
               type="button"
               onClick={() => setOnlyActiveBand((prev) => !prev)}
               aria-pressed={onlyActiveBand}
-              className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[36px] ${
+              className={`min-h-[44px] rounded-xl px-3 py-1.5 text-xs font-medium backdrop-blur-md transition-[background-color,box-shadow,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[36px] ${
                 onlyActiveBand
-                  ? 'border-accent-fill bg-accent-fill text-white'
-                  : 'border-border-strong bg-surface-subtle text-ink hover:border-border-control hover:bg-canvas'
+                  ? 'bg-accent-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_10px_-2px_rgba(0,98,214,0.42)] hover:bg-accent-fill-hover'
+                  : 'bg-white/66 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_2px_6px_-2px_rgba(13,19,32,0.12)] hover:bg-white/90 dark:bg-white/[0.08] dark:text-[#e2e8f0] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_6px_-2px_rgba(0,0,0,0.45)] dark:hover:bg-white/[0.15]'
               }`}
             >
               Hanya pita aktif ({selectedBand.shortLabel})
@@ -165,10 +165,10 @@ export function OperatorExplorer({
                 }
               }}
               aria-pressed={showHistorical}
-              className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[36px] ${
+              className={`min-h-[44px] rounded-xl px-3 py-1.5 text-xs font-medium backdrop-blur-md transition-[background-color,box-shadow,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[36px] ${
                 showHistorical
-                  ? 'border-cat-satellite-border bg-cat-satellite-soft text-[#5b21b6] dark:text-[#c4b5fd]'
-                  : 'border-border-strong bg-surface-subtle text-ink-muted hover:border-border-control hover:text-ink'
+                  ? 'bg-violet-500/[0.14] text-[#5b21b6] shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_3px_12px_-3px_rgba(124,58,237,0.34)] dark:bg-violet-400/[0.18] dark:text-[#c4b5fd] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(167,139,250,0.42)]'
+                  : 'bg-white/66 text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_2px_6px_-2px_rgba(13,19,32,0.12)] hover:bg-white/90 hover:text-ink dark:bg-white/[0.08] dark:text-[#cbd5e1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_6px_-2px_rgba(0,0,0,0.45)] dark:hover:bg-white/[0.15] dark:hover:text-white'
               }`}
             >
               Tampilkan Historis Pra-Merger
@@ -204,10 +204,6 @@ export function OperatorExplorer({
           >
             Entitas Hukum Pemegang Izin &amp; Riwayat Konsolidasi
           </h3>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Memisahkan merek komersial dari nama badan hukum pemegang lisensi
-            spektrum di Indonesia.
-          </p>
         </div>
 
         <ul className="divide-y divide-border">
@@ -255,18 +251,12 @@ export function OperatorExplorer({
         className="surface-card overflow-hidden rounded-2xl"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
-          <div>
-            <h3
-              id="operator-holdings-heading"
-              className="text-sm font-semibold text-ink"
-            >
-              Matriks Kepemilikan Pita Spektrum
-            </h3>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Angka lebar blok spesifik ditandai belum terkonfirmasi bila SK
-              primer belum diperiksa langsung.
-            </p>
-          </div>
+          <h3
+            id="operator-holdings-heading"
+            className="text-sm font-semibold text-ink"
+          >
+            Matriks Kepemilikan Pita Spektrum
+          </h3>
         </div>
 
         {filteredHoldings.length === 0 ? (
@@ -284,12 +274,16 @@ export function OperatorExplorer({
             </Button>
           </div>
         ) : (
-          <div
-            role="region"
-            aria-label="Tabel kepemilikan spektrum operator Indonesia"
-            tabIndex={0}
-            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-          >
+          <>
+            <p className="border-b border-border bg-surface-subtle px-4 py-2 text-[11px] text-ink-muted md:hidden">
+              Geser tabel ke samping untuk melihat seluruh kolom kepemilikan.
+            </p>
+            <div
+              role="region"
+              aria-label="Tabel kepemilikan spektrum operator Indonesia"
+              tabIndex={0}
+              className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+            >
             <table className="w-full min-w-[720px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-border-strong bg-surface-subtle text-[11px] font-semibold text-ink-muted">
@@ -397,6 +391,7 @@ export function OperatorExplorer({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

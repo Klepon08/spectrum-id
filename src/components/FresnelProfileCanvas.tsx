@@ -125,6 +125,7 @@ export function FresnelProfileCanvas({
 }: FresnelProfileCanvasProps) {
   const [optimizerNote, setOptimizerNote] = useState<string | null>(null);
   const [obstacleError, setObstacleError] = useState<string | null>(null);
+  const [obsDrafts, setObsDrafts] = useState<Record<string, string>>({});
 
   const distanceKm = useMemo(
     () => calculateHaversineKm(txPoint, rxPoint),
@@ -366,10 +367,25 @@ export function FresnelProfileCanvas({
 
   const clearanceStatus =
     analysis.worstClearancePct >= 60
-      ? { label: 'Aman (>= 60%)', variant: 'success' as const, hex: '#059669' }
+      ? {
+          label: 'Aman (>= 60%)',
+          variant: 'success' as const,
+          stroke: 'var(--color-status-success-ink)',
+          fill: '#059669',
+        }
       : analysis.worstClearancePct >= 0
-        ? { label: 'Parsial (0-59%)', variant: 'warning' as const, hex: '#d97706' }
-        : { label: 'Terhalang (< 0%)', variant: 'danger' as const, hex: '#dc2626' };
+        ? {
+            label: 'Parsial (0-59%)',
+            variant: 'warning' as const,
+            stroke: 'var(--color-status-warning-ink)',
+            fill: '#d97706',
+          }
+        : {
+            label: 'Terhalang (< 0%)',
+            variant: 'danger' as const,
+            stroke: 'var(--color-status-danger-ink)',
+            fill: '#dc2626',
+          };
 
   const yTicks = useMemo(() => {
     const count = 4;
@@ -475,7 +491,44 @@ export function FresnelProfileCanvas({
 
   const handleRemoveObstacle = (id: string) => {
     setObstacleError(null);
+    setObsDrafts((prev) => {
+      const next = { ...prev };
+      delete next[`dist:${id}`];
+      delete next[`height:${id}`];
+      return next;
+    });
     onObstaclesChange(obstacles.filter((obs) => obs.id !== id));
+  };
+
+  const handleObstacleNumberDraft = (
+    id: string,
+    field: 'distanceKm' | 'heightM',
+    raw: string,
+  ) => {
+    const key = field === 'distanceKm' ? `dist:${id}` : `height:${id}`;
+    setObsDrafts((prev) => ({ ...prev, [key]: raw }));
+    const trimmed = raw.trim().replace(',', '.');
+    if (trimmed.length === 0) {
+      setObstacleError(null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      return;
+    }
+    handleUpdateObstacle(id, { [field]: parsed });
+  };
+
+  const clearObstacleDraft = (id: string, field: 'distanceKm' | 'heightM') => {
+    const key = field === 'distanceKm' ? `dist:${id}` : `height:${id}`;
+    setObsDrafts((prev) => {
+      if (!(key in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const handleTowerInput = (side: 'tx' | 'rx', raw: string) => {
@@ -549,7 +602,15 @@ export function FresnelProfileCanvas({
       )}
 
       {/* Responsive SVG Elevation & Fresnel Profile */}
-      <div className="overflow-x-auto bg-surface px-2 pt-3 pb-2 sm:px-4">
+      <p className="bg-white/25 px-4 pt-2.5 text-[11px] text-ink-muted md:hidden dark:bg-black/15">
+        Geser horizontal untuk melihat profil lintasan penuh.
+      </p>
+      <div
+        role="region"
+        aria-label="Grafik profil elevasi tanah dan Zona Fresnel, geser horizontal di layar kecil"
+        tabIndex={0}
+        className="overflow-x-auto bg-white/25 px-2 pt-2.5 pb-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:px-4 dark:bg-black/15"
+      >
         <div className="min-w-[600px]">
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -619,12 +680,12 @@ export function FresnelProfileCanvas({
             {fresnel100Path && (
               <path
                 d={fresnel100Path}
-                fill={clearanceStatus.hex}
-                fillOpacity="0.06"
-                stroke={clearanceStatus.hex}
+                fill={clearanceStatus.fill}
+                fillOpacity="0.07"
+                stroke={clearanceStatus.stroke}
                 strokeWidth="1.2"
                 strokeDasharray="5 4"
-                strokeOpacity="0.65"
+                strokeOpacity="0.72"
               />
             )}
 
@@ -632,11 +693,11 @@ export function FresnelProfileCanvas({
             {fresnel60Path && (
               <path
                 d={fresnel60Path}
-                fill={clearanceStatus.hex}
-                fillOpacity="0.16"
-                stroke={clearanceStatus.hex}
+                fill={clearanceStatus.fill}
+                fillOpacity="0.18"
+                stroke={clearanceStatus.stroke}
                 strokeWidth="1"
-                strokeOpacity="0.45"
+                strokeOpacity="0.55"
               />
             )}
 
@@ -671,10 +732,10 @@ export function FresnelProfileCanvas({
               const h = Math.max(2, yBase - yTop);
               const obsColor =
                 obs.clearancePct < 0
-                  ? '#dc2626'
+                  ? 'var(--color-status-danger-ink)'
                   : obs.clearancePct < 60
-                    ? '#d97706'
-                    : '#475569';
+                    ? 'var(--color-status-warning-ink)'
+                    : 'var(--color-ink-muted)';
               return (
                 <g key={obs.id}>
                   <rect
@@ -691,9 +752,12 @@ export function FresnelProfileCanvas({
                     y={Math.max(PAD_TOP + 10, yTop - 6)}
                     textAnchor="middle"
                     fill="var(--color-ink)"
-                    fontSize="10"
+                    fontSize="10.5"
                     fontWeight="600"
                     fontFamily="var(--font-sans)"
+                    paintOrder="stroke"
+                    stroke="var(--color-surface)"
+                    strokeWidth="3.5"
                   >
                     {obs.name} ({obs.heightM} m)
                   </text>
@@ -719,7 +783,7 @@ export function FresnelProfileCanvas({
                   y1={toY(analysis.worstLosM)}
                   x2={toX(analysis.worstDistanceKm)}
                   y2={toY(analysis.worstTopM)}
-                  stroke={clearanceStatus.hex}
+                  stroke={clearanceStatus.stroke}
                   strokeWidth="1.6"
                   strokeDasharray="3 2"
                 />
@@ -727,7 +791,7 @@ export function FresnelProfileCanvas({
                   cx={toX(analysis.worstDistanceKm)}
                   cy={toY(analysis.worstTopM)}
                   r="4"
-                  fill={clearanceStatus.hex}
+                  fill={clearanceStatus.stroke}
                   stroke="var(--color-surface)"
                   strokeWidth="1.5"
                 />
@@ -735,66 +799,107 @@ export function FresnelProfileCanvas({
             )}
 
             {/* Tx & Rx Towers */}
-            <g>
-              <line
-                x1={toX(0)}
-                y1={toY(analysis.txGroundM)}
-                x2={toX(0)}
-                y2={toY(analysis.txAntM)}
-                stroke="#0066cc"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-              />
-              <circle
-                cx={toX(0)}
-                cy={toY(analysis.txAntM)}
-                r="4.5"
-                fill="#0066cc"
-                stroke="var(--color-surface)"
-                strokeWidth="1.5"
-              />
-              <text
-                x={toX(0) + 6}
-                y={Math.max(PAD_TOP + 10, toY(analysis.txAntM) - 6)}
-                fill="var(--color-ink)"
-                fontSize="10.5"
-                fontWeight="700"
-                fontFamily="var(--font-mono)"
-              >
-                Tx {Math.round(txTowerHeightM)}m
-              </text>
-            </g>
+            {(() => {
+              const txX = toX(0);
+              const txAntY = toY(analysis.txAntM);
+              const txBadgeY = Math.max(4, txAntY - 24);
+              const txLabel = `Tx ${Math.round(txTowerHeightM)}m`;
+              const txBadgeW = Math.max(54, txLabel.length * 6.8 + 10);
+              return (
+                <g>
+                  <line
+                    x1={txX}
+                    y1={toY(analysis.txGroundM)}
+                    x2={txX}
+                    y2={txAntY}
+                    stroke="var(--color-accent)"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={txX}
+                    cy={txAntY}
+                    r="4.5"
+                    fill="var(--color-accent)"
+                    stroke="var(--color-surface)"
+                    strokeWidth="1.5"
+                  />
+                  <rect
+                    x={txX + 6}
+                    y={txBadgeY}
+                    width={txBadgeW}
+                    height={17}
+                    rx={4}
+                    fill="var(--color-surface)"
+                    stroke="var(--color-accent)"
+                    strokeWidth="1"
+                    fillOpacity="0.96"
+                  />
+                  <text
+                    x={txX + 6 + txBadgeW / 2}
+                    y={txBadgeY + 12}
+                    textAnchor="middle"
+                    fill="var(--color-ink)"
+                    fontSize="10"
+                    fontWeight="700"
+                    fontFamily="var(--font-mono)"
+                  >
+                    {txLabel}
+                  </text>
+                </g>
+              );
+            })()}
 
-            <g>
-              <line
-                x1={toX(analysis.safeDist)}
-                y1={toY(analysis.rxGroundM)}
-                x2={toX(analysis.safeDist)}
-                y2={toY(analysis.rxAntM)}
-                stroke="#059669"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-              />
-              <circle
-                cx={toX(analysis.safeDist)}
-                cy={toY(analysis.rxAntM)}
-                r="4.5"
-                fill="#059669"
-                stroke="var(--color-surface)"
-                strokeWidth="1.5"
-              />
-              <text
-                x={toX(analysis.safeDist) - 6}
-                y={Math.max(PAD_TOP + 10, toY(analysis.rxAntM) - 6)}
-                textAnchor="end"
-                fill="var(--color-ink)"
-                fontSize="10.5"
-                fontWeight="700"
-                fontFamily="var(--font-mono)"
-              >
-                Rx {Math.round(rxTowerHeightM)}m
-              </text>
-            </g>
+            {(() => {
+              const rxX = toX(analysis.safeDist);
+              const rxAntY = toY(analysis.rxAntM);
+              const rxBadgeY = Math.max(4, rxAntY - 24);
+              const rxLabel = `Rx ${Math.round(rxTowerHeightM)}m`;
+              const rxBadgeW = Math.max(54, rxLabel.length * 6.8 + 10);
+              return (
+                <g>
+                  <line
+                    x1={rxX}
+                    y1={toY(analysis.rxGroundM)}
+                    x2={rxX}
+                    y2={rxAntY}
+                    stroke="var(--color-status-success-ink)"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx={rxX}
+                    cy={rxAntY}
+                    r="4.5"
+                    fill="var(--color-status-success-ink)"
+                    stroke="var(--color-surface)"
+                    strokeWidth="1.5"
+                  />
+                  <rect
+                    x={rxX - 6 - rxBadgeW}
+                    y={rxBadgeY}
+                    width={rxBadgeW}
+                    height={17}
+                    rx={4}
+                    fill="var(--color-surface)"
+                    stroke="var(--color-status-success-ink)"
+                    strokeWidth="1"
+                    fillOpacity="0.96"
+                  />
+                  <text
+                    x={rxX - 6 - rxBadgeW / 2}
+                    y={rxBadgeY + 12}
+                    textAnchor="middle"
+                    fill="var(--color-ink)"
+                    fontSize="10"
+                    fontWeight="700"
+                    fontFamily="var(--font-mono)"
+                  >
+                    {rxLabel}
+                  </text>
+                </g>
+              );
+            })()}
 
             {/* Legend strip inside SVG bottom */}
             <text
@@ -892,16 +997,11 @@ export function FresnelProfileCanvas({
       </div>
 
       {/* Manual Obstacles Editor (max 3 items) */}
-      <div className="border-t border-border bg-surface-subtle px-4 py-4 sm:px-5">
+      <div className="border-t border-black/[0.06] bg-white/30 px-4 py-4 sm:px-5 dark:border-white/[0.08] dark:bg-white/[0.025]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-xs font-semibold text-ink">
-              Penghalang Manual ({obstacles.length}/{MAX_OBSTACLES})
-            </h3>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
-              Tambahkan gedung, menara, atau pepohonan di sepanjang lintasan.
-            </p>
-          </div>
+          <h3 className="text-xs font-semibold text-ink">
+            Penghalang Manual ({obstacles.length}/{MAX_OBSTACLES})
+          </h3>
           <Button
             variant="secondary"
             size="sm"
@@ -923,9 +1023,8 @@ export function FresnelProfileCanvas({
         )}
 
         {obstacles.length === 0 ? (
-          <p className="mt-3 text-xs text-ink-muted">
-            Belum ada penghalang manual. Klik &quot;Tambah Penghalang&quot;
-            untuk menguji pengaruh objek di lintasan.
+          <p className="mt-2.5 text-xs text-ink-muted">
+            Belum ada penghalang manual.
           </p>
         ) : (
           <div className="mt-3 divide-y divide-border border-y border-border">
@@ -964,12 +1063,15 @@ export function FresnelProfileCanvas({
                     min={0.1}
                     max={Math.max(0.2, Number((analysis.safeDist - 0.1).toFixed(2)))}
                     step={0.1}
-                    value={obs.distanceKm}
+                    value={obsDrafts[`dist:${obs.id}`] ?? String(obs.distanceKm)}
                     onChange={(event) =>
-                      handleUpdateObstacle(obs.id, {
-                        distanceKm: Number(event.target.value),
-                      })
+                      handleObstacleNumberDraft(
+                        obs.id,
+                        'distanceKm',
+                        event.target.value,
+                      )
                     }
+                    onBlur={() => clearObstacleDraft(obs.id, 'distanceKm')}
                     className="rf-num min-h-[44px] w-full rounded-xl border border-border-control bg-surface px-2.5 py-1.5 text-base text-ink focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:min-h-[34px] sm:text-xs"
                   />
                 </div>
@@ -986,12 +1088,15 @@ export function FresnelProfileCanvas({
                     min={0}
                     max={250}
                     step={1}
-                    value={obs.heightM}
+                    value={obsDrafts[`height:${obs.id}`] ?? String(obs.heightM)}
                     onChange={(event) =>
-                      handleUpdateObstacle(obs.id, {
-                        heightM: Number(event.target.value),
-                      })
+                      handleObstacleNumberDraft(
+                        obs.id,
+                        'heightM',
+                        event.target.value,
+                      )
                     }
+                    onBlur={() => clearObstacleDraft(obs.id, 'heightM')}
                     className="rf-num min-h-[44px] w-full rounded-xl border border-border-control bg-surface px-2.5 py-1.5 text-base text-ink focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:min-h-[34px] sm:text-xs"
                   />
                 </div>

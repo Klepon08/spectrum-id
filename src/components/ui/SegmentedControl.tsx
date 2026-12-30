@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react';
+import { SPRING_SNAPPY } from '../../lib/motion';
 
 export interface SegmentedControlOption<T extends string> {
   value: T;
@@ -16,16 +17,14 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   layoutId?: string;
+  semantics?: 'tabs' | 'group';
   size?: 'sm' | 'md';
+  tone?: 'default' | 'dark';
   fullWidth?: boolean;
   className?: string;
 }
 
-const SLIDING_PILL_SPRING = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 34,
-};
+const SLIDING_PILL_SPRING = SPRING_SNAPPY;
 
 export function SegmentedControl<T extends string>({
   options,
@@ -33,7 +32,9 @@ export function SegmentedControl<T extends string>({
   onChange,
   ariaLabel,
   layoutId,
+  semantics = 'tabs',
   size = 'md',
+  tone = 'default',
   fullWidth = false,
   className = '',
 }: SegmentedControlProps<T>) {
@@ -84,11 +85,27 @@ export function SegmentedControl<T extends string>({
       ? 'min-h-[44px] sm:min-h-[30px] px-3 py-1 text-xs'
       : 'min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs sm:text-sm';
 
+  const isTabs = semantics === 'tabs';
+  const isDarkTone = tone === 'dark';
+
+  const trackClass = isDarkTone
+    ? 'border border-white/12 bg-white/[0.06] shadow-[inset_0_1px_3px_rgba(0,0,0,0.35)]'
+    : 'border border-white/60 bg-slate-900/[0.045] shadow-[inset_0_1px_3px_rgba(13,19,32,0.08)] dark:border-white/12 dark:bg-white/[0.06] dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.45)]';
+
+  const pillClass = isDarkTone
+    ? 'border border-white/22 bg-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_rgba(0,0,0,0.38)]'
+    : 'border border-white/95 bg-white/92 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_1px_3px_rgba(13,19,32,0.10),0_4px_12px_-4px_rgba(13,19,32,0.18)] dark:border-white/20 dark:bg-white/[0.14] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_rgba(0,0,0,0.48)]';
+
+  const selectedTextClass = isDarkTone ? 'font-semibold text-[#f1f5f9]' : 'font-semibold text-ink';
+  const idleTextClass = isDarkTone
+    ? 'text-[#a8b6cb] hover:text-[#f1f5f9] active:text-white'
+    : 'text-ink-muted hover:text-ink active:text-ink';
+
   return (
     <div
-      role="tablist"
+      role={isTabs ? 'tablist' : 'group'}
       aria-label={ariaLabel}
-      className={`inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-border bg-black/[0.035] p-1 dark:bg-white/[0.06] ${fullWidth ? 'flex w-full' : ''} ${className}`.trim()}
+      className={`inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl p-1 ${trackClass} ${fullWidth ? 'flex w-full' : ''} ${className}`.trim()}
     >
       {options.map((option, index) => {
         const isSelected = option.value === value;
@@ -100,21 +117,20 @@ export function SegmentedControl<T extends string>({
             }}
             id={option.tabId}
             type="button"
-            role="tab"
+            role={isTabs ? 'tab' : undefined}
             disabled={option.disabled}
-            aria-selected={isSelected}
-            aria-controls={option.controlsId}
-            tabIndex={isSelected ? 0 : -1}
+            aria-selected={isTabs ? isSelected : undefined}
+            aria-pressed={isTabs ? undefined : isSelected}
+            aria-controls={isTabs ? option.controlsId : undefined}
+            tabIndex={isTabs ? (isSelected ? 0 : -1) : 0}
             onClick={() => {
               if (!option.disabled) {
                 onChange(option.value);
               }
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-disabled-ink ${fullWidth ? 'flex-1' : ''} ${tabSizeClass} ${
-              isSelected
-                ? 'font-semibold text-ink'
-                : 'text-ink-muted hover:text-ink active:text-ink'
+            className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-disabled-ink ${fullWidth ? 'flex-1' : ''} ${tabSizeClass} ${
+              isSelected ? selectedTextClass : idleTextClass
             }`}
           >
             {isSelected && (
@@ -122,7 +138,7 @@ export function SegmentedControl<T extends string>({
                 layoutId={pillLayoutId}
                 transition={SLIDING_PILL_SPRING}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-lg border border-border-strong/70 bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:border-white/15 dark:bg-surface-elevated dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_2px_6px_rgba(0,0,0,0.4)]"
+                className={`pointer-events-none absolute inset-0 rounded-lg ${pillClass}`}
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">

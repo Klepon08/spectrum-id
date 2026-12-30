@@ -36,7 +36,7 @@ export interface BandComparatorProps {
 }
 
 const COLOR_BAND_A = 'var(--color-accent)';
-const COLOR_BAND_B = '#d97706';
+const COLOR_BAND_B = 'var(--color-series-b)';
 const MAX_DISTANCE_KM = 50;
 
 const COMPARE_PRESETS = [
@@ -245,7 +245,7 @@ export function BandComparator({
               value={bandA.id}
               onChange={(event) => onBandAChange(event.target.value)}
               aria-label="Pilih Pita A untuk dibandingkan"
-              className="min-h-[44px] w-full min-w-0 rounded-xl border border-border-control bg-surface-subtle px-3 py-2 text-base font-medium text-ink transition-colors focus:border-accent focus:bg-surface focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:text-sm"
+              className="surface-control min-h-[44px] w-full min-w-0 rounded-xl px-3 py-2 text-base font-medium text-ink transition-colors focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:text-sm"
             >
               {bands.map((band) => (
                 <option key={band.id} value={band.id}>
@@ -288,7 +288,7 @@ export function BandComparator({
               value={bandB.id}
               onChange={(event) => onBandBChange(event.target.value)}
               aria-label="Pilih Pita B untuk dibandingkan"
-              className="min-h-[44px] w-full min-w-0 rounded-xl border border-border-control bg-surface-subtle px-3 py-2 text-base font-medium text-ink transition-colors focus:border-accent focus:bg-surface focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:text-sm"
+              className="surface-control min-h-[44px] w-full min-w-0 rounded-xl px-3 py-2 text-base font-medium text-ink transition-colors focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:text-sm"
             >
               {bands.map((band) => (
                 <option key={band.id} value={band.id}>
@@ -340,6 +340,9 @@ export function BandComparator({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:gap-0">
         <div className="min-w-0 space-y-4 xl:col-span-6 xl:border-r xl:border-border xl:pr-6">
+          <p className="text-[11px] text-ink-muted sm:hidden">
+            Geser horizontal untuk melihat seluruh kolom perbandingan.
+          </p>
           <div
             role="region"
             aria-label="Tabel perbandingan 2 pita"
@@ -623,8 +626,10 @@ export function BandComparator({
                   wrapperStyle={{
                     fontSize: 12,
                     paddingTop: 6,
-                    color: 'var(--color-ink)',
                   }}
+                  formatter={(value: string) => (
+                    <span style={{ color: 'var(--color-ink)' }}>{value}</span>
+                  )}
                   iconType="plainline"
                 />
 
@@ -650,7 +655,7 @@ export function BandComparator({
                   dataKey="fsplB"
                   stroke={COLOR_BAND_B}
                   strokeWidth={2}
-                  strokeDasharray={isSameBand ? '5 4' : undefined}
+                  strokeDasharray="6 3"
                   dot={false}
                   isAnimationActive={false}
                   activeDot={{

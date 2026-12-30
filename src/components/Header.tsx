@@ -10,6 +10,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, type RefObject, useEffect, useState } from 'react';
 import type { ResolvedTheme } from '../hooks/useTheme';
+import { EASE_EXIT, EASE_SMOOTH, SPRING_SNAPPY } from '../lib/motion';
 import type { WorkspaceView } from '../types/spectrum';
 import { Button } from './ui/Button';
 import {
@@ -98,6 +99,7 @@ function getIsMacPlatform(): boolean {
 export interface HeaderProps {
   activeView: WorkspaceView;
   onViewChange: (view: WorkspaceView) => void;
+  onPrefetchView?: (view: WorkspaceView) => void;
   onOpenCommandPalette: () => void;
   onOpenRegulationInfo: () => void;
   resolvedTheme: ResolvedTheme;
@@ -108,6 +110,7 @@ export interface HeaderProps {
 export function Header({
   activeView,
   onViewChange,
+  onPrefetchView,
   onOpenCommandPalette,
   onOpenRegulationInfo,
   resolvedTheme,
@@ -131,12 +134,13 @@ export function Header({
   const isDark = resolvedTheme === 'dark';
 
   return (
-    <header
-      className={`sticky top-0 z-40 surface-glass no-print ${
-        isScrolled ? 'surface-glass-scrolled' : ''
-      }`}
-    >
-      <div className="mx-auto flex min-h-[60px] w-full max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
+    <header className="pointer-events-none sticky top-0 z-40 px-3 pt-2.5 sm:px-5 sm:pt-3 no-print">
+      <div
+        className={`pointer-events-auto mx-auto w-full max-w-[1280px] rounded-[20px] sm:rounded-[24px] surface-glass ${
+          isScrolled ? 'surface-glass-scrolled' : ''
+        }`}
+      >
+      <div className="flex min-h-[54px] w-full items-center justify-between gap-2 px-3.5 sm:gap-4 sm:px-5 lg:min-h-[56px]">
         <a
           href="?view=spectrum"
           onClick={(event) => {
@@ -150,35 +154,37 @@ export function Header({
               onViewChange('spectrum');
             }
           }}
-          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl pr-1.5 text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="group flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl pr-1.5 text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#1d1d1f] text-white shadow-[0_1px_2px_rgba(0,0,0,0.18)] dark:bg-[#f5f5f7] dark:text-[#0b0b0d]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#0d1320] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_6px_rgba(13,19,32,0.22)] transition-transform duration-200 ease-out group-hover:scale-[1.03] group-active:scale-[0.97] dark:bg-[#f3f6fa] dark:text-[#06090e]"
           >
             <svg
-              viewBox="0 0 20 20"
-              className="h-4.5 w-4.5"
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
               fill="none"
               aria-hidden="true"
             >
-              <rect x="2.2" y="9" width="1.5" height="2" rx="0.75" fill="currentColor" opacity="0.65" />
-              <rect x="4.9" y="6.5" width="1.5" height="7" rx="0.75" fill="currentColor" opacity="0.82" />
-              <rect x="7.6" y="3.5" width="1.5" height="13" rx="0.75" fill="currentColor" />
-              <rect x="10.3" y="5.5" width="1.5" height="9" rx="0.75" fill="currentColor" />
-              <rect x="13" y="7" width="1.5" height="6" rx="0.75" fill="currentColor" opacity="0.82" />
-              <rect x="15.7" y="8.8" width="1.5" height="2.4" rx="0.75" fill="currentColor" opacity="0.65" />
+              <rect x="3" y="10" width="2" height="4" rx="1" fill="currentColor" opacity="0.42" />
+              <rect x="7" y="7" width="2" height="10" rx="1" fill="currentColor" opacity="0.72" />
+              <rect x="11" y="4" width="2" height="16" rx="1" className="fill-[#3898ff] dark:fill-[#0066cc]" />
+              <rect x="15" y="7" width="2" height="10" rx="1" fill="currentColor" opacity="0.72" />
+              <rect x="19" y="10" width="2" height="4" rx="1" fill="currentColor" opacity="0.42" />
             </svg>
           </span>
-          <span className="text-[17px] leading-none font-semibold tracking-[-0.025em]">
+          <span className="text-[15px] leading-none font-semibold tracking-[-0.025em] sm:text-[17px]">
             spectrum-id
-          </span>
-          <span className="rf-num hidden rounded-lg border border-border bg-black/[0.03] px-2 py-0.5 text-[11px] leading-tight font-medium text-ink-muted xl:inline dark:bg-white/[0.06]">
-            TASFRI 2026
           </span>
         </a>
 
-        <div className="hidden min-w-0 lg:flex">
+        <div
+          className="hidden min-w-0 lg:flex"
+          onPointerEnter={() => {
+            onPrefetchView?.('planner');
+            onPrefetchView?.('compare');
+          }}
+        >
           <SegmentedControl
             layoutId="workspace-nav-desktop"
             options={WORKSPACE_SEGMENT_OPTIONS}
@@ -196,7 +202,7 @@ export function Header({
             onClick={onOpenCommandPalette}
             aria-label={`Buka pencarian cepat (${shortcutLabel})`}
             aria-keyshortcuts={ariaShortcut}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface/75 px-2.5 text-sm text-ink-muted transition-colors hover:border-border-control hover:bg-surface hover:text-ink active:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[34px] sm:min-w-0 sm:px-3 sm:text-xs dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+            className="surface-control inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl px-2.5 text-sm text-ink-muted transition-[background-color,transform,box-shadow] duration-150 hover:bg-white/95 hover:text-ink active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[34px] sm:min-w-0 sm:px-3 sm:text-xs dark:hover:bg-white/[0.16]"
           >
             <Search
               className="h-4 w-4 shrink-0 text-ink-muted"
@@ -205,7 +211,7 @@ export function Header({
             <span className="hidden whitespace-nowrap sm:inline">
               Cari cepat
             </span>
-            <kbd className="rf-num hidden rounded-md border border-border bg-surface/90 px-1.5 py-0.5 text-[11px] leading-none font-medium text-ink-muted md:inline dark:bg-surface-elevated">
+            <kbd className="rf-num hidden rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 text-[11px] leading-none font-medium text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] md:inline dark:bg-white/[0.1] dark:shadow-none">
               {shortcutLabel}
             </kbd>
           </button>
@@ -216,15 +222,24 @@ export function Header({
             aria-label={isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
             aria-pressed={isDark}
             title={isDark ? 'Mode terang' : 'Mode gelap'}
-            className="relative inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-strong bg-surface/75 text-ink transition-colors hover:border-border-control hover:bg-surface active:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-[34px] sm:w-[34px] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+            className="surface-control relative inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center overflow-hidden rounded-xl text-ink transition-[background-color,transform,box-shadow] duration-150 hover:bg-white/95 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-[34px] sm:w-[34px] dark:hover:bg-white/[0.16]"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={isDark ? 'dark' : 'light'}
-                initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, rotate: -32, scale: 0.78 }}
+                animate={{
+                  opacity: 1,
+                  rotate: 0,
+                  scale: 1,
+                  transition: { duration: 0.24, ease: EASE_SMOOTH },
+                }}
+                exit={{
+                  opacity: 0,
+                  rotate: 32,
+                  scale: 0.78,
+                  transition: { duration: 0.13, ease: EASE_EXIT },
+                }}
                 className="flex items-center justify-center"
               >
                 {isDark ? (
@@ -241,6 +256,7 @@ export function Header({
             size="sm"
             onClick={onOpenRegulationInfo}
             aria-label="Buka informasi sumber regulasi TASFRI 2026"
+            className="px-2.5 sm:px-3"
           >
             <span className="sm:hidden">Regulasi</span>
             <span className="hidden sm:inline">Info Regulasi</span>
@@ -248,7 +264,7 @@ export function Header({
         </div>
       </div>
 
-      <div className="hidden justify-center border-t border-border/70 px-4 py-2 md:flex lg:hidden sm:px-6">
+      <div className="hidden justify-center border-t border-black/[0.06] px-4 py-1.5 md:flex lg:hidden sm:px-6 dark:border-white/[0.08]">
         <SegmentedControl
           layoutId="workspace-nav-tablet"
           options={WORKSPACE_SEGMENT_OPTIONS}
@@ -258,6 +274,7 @@ export function Header({
           size="sm"
         />
       </div>
+      </div>
     </header>
   );
 }
@@ -265,18 +282,20 @@ export function Header({
 export interface MobileWorkspaceNavProps {
   activeView: WorkspaceView;
   onViewChange: (view: WorkspaceView) => void;
+  onPrefetchView?: (view: WorkspaceView) => void;
 }
 
 export function MobileWorkspaceNav({
   activeView,
   onViewChange,
+  onPrefetchView,
 }: MobileWorkspaceNavProps) {
   return (
     <nav
       aria-label="Navigasi workspace seluler"
-      className="fixed inset-x-0 bottom-0 z-40 surface-glass border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden no-print"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[24px] surface-glass !bg-white/62 dark:!bg-[#0d1626]/62 md:hidden no-print"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-4 px-1.5">
         {WORKSPACE_NAV_ITEMS.map((item) => {
           const isActive = item.id === activeView;
           return (
@@ -284,19 +303,20 @@ export function MobileWorkspaceNav({
               key={item.id}
               type="button"
               onClick={() => onViewChange(item.id)}
+              onPointerEnter={() => onPrefetchView?.(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+              className={`relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] px-1 py-1.5 text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
                 isActive
                   ? 'font-semibold text-accent'
-                  : 'font-medium text-ink-muted hover:text-ink active:bg-canvas/60'
+                  : 'font-semibold text-ink/85 hover:text-ink active:bg-black/5 dark:text-[#d8e1ee] dark:hover:text-white dark:active:bg-white/10'
               }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="mobile-nav-indicator"
-                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  transition={SPRING_SNAPPY}
                   aria-hidden="true"
-                  className="absolute inset-x-4 top-0 h-[2px] rounded-b-full bg-accent"
+                  className="absolute inset-x-1 inset-y-1 -z-10 rounded-[16px] bg-white/85 shadow-[0_1px_4px_rgba(13,19,32,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/[0.12] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
                 />
               )}
               {item.icon}

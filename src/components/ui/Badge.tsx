@@ -22,79 +22,68 @@ export interface BadgeProps {
   children: ReactNode;
 }
 
-const VARIANT_CLASSES: Record<BadgeVariant, { container: string; dot: string }> =
-  {
-    neutral: {
-      container:
-        'border-border bg-[#f3f4f6] text-[#374151] dark:bg-[#252529] dark:text-[#d1d1d6]',
-      dot: '#6e6e73',
-    },
-    accent: {
-      container:
-        'border-[#bfdbfe] bg-accent-soft text-accent-ink dark:border-[#3b82f6]/40',
-      dot: '#0a84ff',
-    },
-    success: {
-      container:
-        'border-cat-iot-border bg-cat-iot-soft text-[#065f46] dark:text-[#6ee7b7]',
-      dot: '#059669',
-    },
-    warning: {
-      container:
-        'border-cat-broadcast-border bg-cat-broadcast-soft text-[#92400e] dark:text-[#fcd34d]',
-      dot: '#d97706',
-    },
-    danger: {
-      container:
-        'border-cat-aviation-border bg-cat-aviation-soft text-[#991b1b] dark:text-[#fca5a5]',
-      dot: '#dc2626',
-    },
-    verified: {
-      container:
-        'border-cat-iot-border bg-cat-iot-soft text-[#065f46] dark:text-[#6ee7b7]',
-      dot: '#059669',
-    },
-    partial: {
-      container:
-        'border-cat-broadcast-border bg-cat-broadcast-soft text-[#92400e] dark:text-[#fcd34d]',
-      dot: '#d97706',
-    },
-    unverified: {
-      container:
-        'border-border bg-[#f3f4f6] text-[#374151] dark:bg-[#252529] dark:text-[#d1d1d6]',
-      dot: '#6e6e73',
-    },
-    historical: {
-      container:
-        'border-cat-satellite-border bg-cat-satellite-soft text-[#5b21b6] dark:text-[#c4b5fd]',
-      dot: '#7c3aed',
-    },
-    cellular: {
-      container:
-        'border-cat-cellular-border bg-cat-cellular-soft text-[#075985] dark:text-[#7dd3fc]',
-      dot: '#0284c7',
-    },
-    'class-license': {
-      container:
-        'border-cat-iot-border bg-cat-iot-soft text-[#065f46] dark:text-[#6ee7b7]',
-      dot: '#059669',
-    },
-    broadcast: {
-      container:
-        'border-cat-broadcast-border bg-cat-broadcast-soft text-[#92400e] dark:text-[#fcd34d]',
-      dot: '#d97706',
-    },
-    satellite: {
-      container:
-        'border-cat-satellite-border bg-cat-satellite-soft text-[#5b21b6] dark:text-[#c4b5fd]',
-      dot: '#7c3aed',
-    },
-    'aviation-maritime': {
-      container:
-        'border-cat-aviation-border bg-cat-aviation-soft text-[#991b1b] dark:text-[#fca5a5]',
-      dot: '#dc2626',
-    },
-  };
+/* Borderless Liquid Glass pills with specular top rim and colored ambient shadow hint */
+const VARIANT_CLASSES: Record<
+  BadgeVariant,
+  { pill: string; dot: string }
+> = {
+  neutral: {
+    pill: 'bg-white/75 text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_-2px_rgba(13,19,32,0.12)] dark:bg-white/[0.08] dark:text-[#cbd5e1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_-2px_rgba(0,0,0,0.45)]',
+    dot: '#64748b',
+  },
+  accent: {
+    pill: 'bg-sky-500/[0.11] text-[#004da8] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(0,98,214,0.34)] dark:bg-sky-400/[0.16] dark:text-[#7dd3fc] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(56,189,248,0.42)]',
+    dot: '#0a84ff',
+  },
+  success: {
+    pill: 'bg-emerald-500/[0.11] text-[#065f46] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(5,150,105,0.34)] dark:bg-emerald-400/[0.16] dark:text-[#6ee7b7] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(16,185,129,0.42)]',
+    dot: '#059669',
+  },
+  warning: {
+    pill: 'bg-amber-500/[0.13] text-[#92400e] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(217,119,6,0.34)] dark:bg-amber-400/[0.16] dark:text-[#fcd34d] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(245,158,11,0.4)]',
+    dot: '#d97706',
+  },
+  danger: {
+    pill: 'bg-red-500/[0.11] text-[#991b1b] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(220,38,38,0.34)] dark:bg-red-400/[0.16] dark:text-[#fca5a5] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(248,113,113,0.42)]',
+    dot: '#dc2626',
+  },
+  verified: {
+    pill: 'bg-emerald-500/[0.11] text-[#065f46] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(5,150,105,0.34)] dark:bg-emerald-400/[0.16] dark:text-[#6ee7b7] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(16,185,129,0.42)]',
+    dot: '#059669',
+  },
+  partial: {
+    pill: 'bg-amber-500/[0.13] text-[#92400e] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(217,119,6,0.34)] dark:bg-amber-400/[0.16] dark:text-[#fcd34d] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(245,158,11,0.4)]',
+    dot: '#d97706',
+  },
+  unverified: {
+    pill: 'bg-white/75 text-ink-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_-2px_rgba(13,19,32,0.12)] dark:bg-white/[0.08] dark:text-[#cbd5e1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_-2px_rgba(0,0,0,0.45)]',
+    dot: '#64748b',
+  },
+  historical: {
+    pill: 'bg-violet-500/[0.11] text-[#5b21b6] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(124,58,237,0.34)] dark:bg-violet-400/[0.18] dark:text-[#c4b5fd] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(167,139,250,0.42)]',
+    dot: '#7c3aed',
+  },
+  cellular: {
+    pill: 'bg-sky-500/[0.11] text-[#075985] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(2,132,199,0.34)] dark:bg-sky-400/[0.16] dark:text-[#7dd3fc] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(56,189,248,0.42)]',
+    dot: '#0284c7',
+  },
+  'class-license': {
+    pill: 'bg-emerald-500/[0.11] text-[#065f46] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(5,150,105,0.34)] dark:bg-emerald-400/[0.16] dark:text-[#6ee7b7] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(16,185,129,0.42)]',
+    dot: '#059669',
+  },
+  broadcast: {
+    pill: 'bg-amber-500/[0.13] text-[#92400e] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(217,119,6,0.34)] dark:bg-amber-400/[0.16] dark:text-[#fcd34d] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(245,158,11,0.4)]',
+    dot: '#d97706',
+  },
+  satellite: {
+    pill: 'bg-violet-500/[0.11] text-[#5b21b6] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(124,58,237,0.34)] dark:bg-violet-400/[0.18] dark:text-[#c4b5fd] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(167,139,250,0.42)]',
+    dot: '#7c3aed',
+  },
+  'aviation-maritime': {
+    pill: 'bg-red-500/[0.11] text-[#991b1b] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_12px_-3px_rgba(220,38,38,0.34)] dark:bg-red-400/[0.16] dark:text-[#fca5a5] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(248,113,113,0.42)]',
+    dot: '#dc2626',
+  },
+};
 
 const VERIFICATION_STATUS_MAP: Record<
   VerificationStatus,
@@ -119,7 +108,7 @@ export function Badge({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[11px] leading-tight font-medium whitespace-nowrap ${styles.container} ${mono ? 'rf-num' : ''} ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] leading-none font-semibold tracking-[0.01em] whitespace-nowrap backdrop-blur-md ${styles.pill} ${mono ? 'rf-num' : ''} ${className}`.trim()}
     >
       {dot && (
         <span

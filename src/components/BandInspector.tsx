@@ -1,12 +1,11 @@
 import { ArrowLeftRight, Check } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import {
   LICENSE_TYPE_META,
   SERVICE_CATEGORY_META,
 } from '../data/spectrumBands';
 import { formatFrequency, getBandCenterFrequencyMHz } from '../lib/rfMath';
-import type { DuplexMode, SpectrumBand } from '../types/spectrum';
+import type { SpectrumBand } from '../types/spectrum';
 import { Badge, VerificationBadge } from './ui/Badge';
 import { Button } from './ui/Button';
 
@@ -14,15 +13,6 @@ export interface BandInspectorProps {
   band: SpectrumBand | null | undefined;
   onCompareBand?: (bandId: string) => void;
 }
-
-const DUPLEX_MODE_DESCRIPTION: Record<DuplexMode, string> = {
-  FDD: 'Uplink dan downlink memakai dua sub-pita terpisah secara bersamaan.',
-  TDD: 'Uplink dan downlink berbagi rentang frekuensi yang sama secara bergantian waktu.',
-  'Simplex / Broadcast':
-    'Transmisi satu arah (penyiaran) atau komunikasi suara bergantian pada satu kanal.',
-  Unpaired:
-    'Spektrum tidak berpasangan yang memuat kanal campuran atau satu arah tautan.',
-};
 
 export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
   const [confirmedBandId, setConfirmedBandId] = useState<string | null>(null);
@@ -41,7 +31,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
     return (
       <aside
         aria-labelledby="band-inspector-heading"
-        className="surface-card flex h-full min-w-0 flex-col rounded-2xl p-5 sm:p-6"
+        className="surface-tonal flex h-full min-w-0 flex-col rounded-2xl p-5 sm:p-6"
       >
         <h2
           id="band-inspector-heading"
@@ -78,27 +68,26 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
   return (
     <aside
       aria-labelledby="band-inspector-heading"
-      className="surface-card flex h-full min-w-0 flex-col overflow-hidden rounded-2xl"
+      className="surface-tonal flex h-full min-w-0 flex-col overflow-hidden rounded-2xl"
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={band.id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="flex h-full flex-col p-5 sm:p-6"
-        >
+      {/* Update in-place without AnimatePresence mode="wait" to eliminate blank white flicker on band switches */}
+      <div className="flex h-full flex-col p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <h2
               id="band-inspector-heading"
               className="text-[13px] leading-snug font-semibold text-ink"
             >
-              Inspektur Pita: {band.shortLabel}
-              {band.band3gpp ? ` (${band.band3gpp})` : ''}
+              {band.shortLabel}
+              {band.band3gpp ? (
+                <span className="rf-num ml-1.5 text-[11px] font-normal text-ink-muted">
+                  {band.band3gpp}
+                </span>
+              ) : null}
             </h2>
             {band.is5gPriorityIndonesia && (
-              <Badge variant="accent">Prioritas 5G</Badge>
+              <Badge variant="accent" className="shrink-0">
+                Prioritas 5G
+              </Badge>
             )}
           </div>
 
@@ -112,7 +101,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
             </p>
           </div>
 
-          <dl className="divide-y divide-border border-t border-border text-xs">
+          <dl className="divide-y divide-black/[0.06] border-t border-black/[0.07] text-xs dark:divide-white/[0.07] dark:border-white/[0.08]">
             <div className="flex items-baseline justify-between gap-4 py-2.5">
               <dt className="text-ink-muted">Status Alokasi</dt>
               <dd className="text-right font-semibold text-ink">
@@ -144,13 +133,23 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
             </div>
             {hasFddSplit && band.uplink && band.downlink && (
               <>
-                <div className="flex items-baseline justify-between gap-4 py-2.5">
-                  <dt className="text-ink-muted">Uplink / Downlink</dt>
-                  <dd className="rf-num text-right font-medium text-ink">
-                    {formatFrequency(band.uplink.minMHz)}-
-                    {formatFrequency(band.uplink.maxMHz)} /{' '}
-                    {formatFrequency(band.downlink.minMHz)}-
-                    {formatFrequency(band.downlink.maxMHz)}
+                <div className="flex items-start justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-ink-muted">Uplink / Downlink</dt>
+                  <dd className="rf-num flex min-w-0 flex-col items-end gap-0.5 text-right font-medium text-ink">
+                    <span className="whitespace-nowrap">
+                      <span className="text-[11px] font-sans font-normal text-ink-muted">
+                        UL:{' '}
+                      </span>
+                      {formatFrequency(band.uplink.minMHz)} -{' '}
+                      {formatFrequency(band.uplink.maxMHz)}
+                    </span>
+                    <span className="whitespace-nowrap">
+                      <span className="text-[11px] font-sans font-normal text-ink-muted">
+                        DL:{' '}
+                      </span>
+                      {formatFrequency(band.downlink.minMHz)} -{' '}
+                      {formatFrequency(band.downlink.maxMHz)}
+                    </span>
                   </dd>
                 </div>
                 {duplexGapMHz > 0 && (
@@ -200,14 +199,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
 
           {band.provenance && (
             <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
-              <span className="font-semibold text-ink">Sumber:</span>{' '}
-              {band.provenance.documentTitle} ({band.provenance.sourceOrg}).
-            </p>
-          )}
-
-          {!hasFddSplit && (
-            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-              {DUPLEX_MODE_DESCRIPTION[band.duplexMode]}
+              {band.provenance.documentTitle} · {band.provenance.sourceOrg}
             </p>
           )}
 
@@ -234,8 +226,7 @@ export function BandInspector({ band, onCompareBand }: BandInspectorProps) {
               )}
             </Button>
           </div>
-        </motion.div>
-      </AnimatePresence>
+      </div>
     </aside>
   );
 }

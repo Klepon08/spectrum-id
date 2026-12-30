@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { SERVICE_CATEGORY_META } from '../data/spectrumBands';
+import { COMMAND_PALETTE_MOTION, TRANSITION_BACKDROP } from '../lib/motion';
 import {
   findMatchingBands,
   findNearestBands,
@@ -32,7 +33,7 @@ const FEATURED_BAND_IDS = [
 const QUICK_FALLBACK_QUERIES = [
   '703 MHz',
   '2400 MHz',
-  '3500 MHz',
+  '5800 MHz',
   'n41',
 ] as const;
 
@@ -427,8 +428,8 @@ export function CommandPalette({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-3 pt-[10vh] pb-6 sm:px-4 sm:pt-[14vh] dark:bg-black/65 no-print"
+          transition={TRANSITION_BACKDROP}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/28 px-3 pt-[10vh] pb-6 backdrop-blur-[6px] sm:px-4 sm:pt-[14vh] dark:bg-black/52 no-print"
           onClick={onClose}
         >
           <motion.div
@@ -437,12 +438,9 @@ export function CommandPalette({
             role="dialog"
             aria-modal="true"
             aria-labelledby="command-palette-title"
-            initial={{ opacity: 0, y: -12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            {...COMMAND_PALETTE_MOTION}
             onClick={(event) => event.stopPropagation()}
-            className="surface-elevated flex w-full max-w-xl flex-col overflow-hidden rounded-2xl"
+            className="surface-elevated flex w-full max-w-xl flex-col overflow-hidden rounded-[22px]"
           >
             <h2 id="command-palette-title" className="sr-only">
               Pencarian cepat frekuensi, pita TASFRI, dan workspace
@@ -465,10 +463,10 @@ export function CommandPalette({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Ketik frekuensi (2400, 3500 MHz), pita (n41), atau workspace"
+                placeholder="Ketik frekuensi (2400, 5800 MHz), pita (n41), atau workspace"
                 autoComplete="off"
                 spellCheck={false}
-                className="min-h-[36px] w-full min-w-0 bg-transparent text-base text-ink placeholder:text-ink-muted focus:outline-none sm:text-sm"
+                className="min-h-[36px] w-full min-w-0 rounded-lg bg-transparent text-base text-ink placeholder:text-ink-muted focus:outline-none focus-visible:outline-none sm:text-sm"
               />
 
               {query.length > 0 && (
@@ -479,7 +477,7 @@ export function CommandPalette({
                     inputRef.current?.focus();
                   }}
                   aria-label="Hapus kata kunci"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-9"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -489,7 +487,7 @@ export function CommandPalette({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup pencarian cepat"
-                className="rf-num inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-border bg-surface-subtle px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-border-control hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="rf-num inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-border-control hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[34px]"
               >
                 Esc
               </button>
@@ -577,7 +575,7 @@ export function CommandPalette({
                           setQuery(example);
                           inputRef.current?.focus();
                         }}
-                        className="rf-num min-h-[36px] rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-border-control hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="rf-num min-h-[44px] rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-border-control hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-[34px]"
                       >
                         {example}
                       </button>

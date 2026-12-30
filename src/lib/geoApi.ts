@@ -293,13 +293,13 @@ async function fetchJsonWithTimeout(
       return {
         ok: false,
         aborted: false,
-        reason: 'Koneksi timeout saat menghubungi layanan Open-Meteo.',
+        reason: 'Open-Meteo timeout.',
       };
     }
     return {
       ok: false,
       aborted: false,
-      reason: 'Tidak dapat terhubung ke layanan Open-Meteo (mode offline).',
+      reason: 'Open-Meteo tidak terjangkau.',
     };
   } finally {
     globalThis.clearTimeout(timer);
@@ -398,7 +398,7 @@ export async function searchIndonesiaLocations(
     return {
       mode: 'offline',
       results: [],
-      message: `${result.reason} Geser pin peta atau atur koordinat secara manual.`,
+      message: `${result.reason} Gunakan koordinat manual.`,
     };
   }
 

@@ -4,9 +4,11 @@ import {
   LocateFixed,
   MapPin,
   Search,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ResolvedTheme } from '../hooks/useTheme';
 import {
   calculateAzimuthDeg,
   calculateElevationAngleDeg,
@@ -35,6 +37,7 @@ export interface MapLinkPickerProps {
   terrainProfile: readonly TerrainSample[];
   geoStatus: GeoApiStatus;
   geoMessage: string;
+  resolvedTheme?: ResolvedTheme;
   onTxChange: (point: GeoPoint) => void;
   onRxChange: (point: GeoPoint) => void;
   onSwapPoints: () => void;
@@ -63,9 +66,13 @@ const degFormatter = new Intl.NumberFormat('id-ID', {
 
 const coordFormatter = (value: number): string => value.toFixed(5);
 
-function createEndpointIcon(kind: PinTarget): L.DivIcon {
+function createEndpointIcon(kind: PinTarget, isDark: boolean): L.DivIcon {
   const isTx = kind === 'tx';
-  const fill = isTx ? '#0066cc' : '#059669';
+  const fill = isTx
+    ? isDark
+      ? '#0070e0'
+      : '#0066cc'
+    : '#047857';
   const label = isTx ? 'Tx' : 'Rx';
 
   return L.divIcon({
@@ -96,10 +103,13 @@ export function MapLinkPicker({
   terrainProfile,
   geoStatus,
   geoMessage,
+  resolvedTheme = 'light',
   onTxChange,
   onRxChange,
   onSwapPoints,
 }: MapLinkPickerProps) {
+  const isDark = resolvedTheme === 'dark';
+  const [tileOffline, setTileOffline] = useState(false);
   const [pinTarget, setPinTarget] = useState<PinTarget>('tx');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<LocationSearchResult[]>(
@@ -125,8 +135,15 @@ export function MapLinkPicker({
   const pinTargetRef = useRef<PinTarget>(pinTarget);
   const txPointRef = useRef<GeoPoint>(txPoint);
   const rxPointRef = useRef<GeoPoint>(rxPoint);
+  const isDarkRef = useRef<boolean>(isDark);
+  const tileErrorsRef = useRef(0);
+  const tileLoadedRef = useRef(false);
   const onTxChangeRef = useRef(onTxChange);
   const onRxChangeRef = useRef(onRxChange);
+
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
 
   useEffect(() => {
     pinTargetRef.current = pinTarget;
@@ -165,20 +182,35 @@ export function MapLinkPicker({
       scrollWheelZoom: false,
     });
 
-    L.tileLayer(OSM_TILE_URL, {
+    const tileLayer = L.tileLayer(OSM_TILE_URL, {
       attribution: OSM_ATTRIBUTION,
       maxZoom: 19,
-    }).addTo(map);
+    });
+
+    tileLayer.on('tileload', () => {
+      tileLoadedRef.current = true;
+      tileErrorsRef.current = 0;
+      setTileOffline(false);
+    });
+
+    tileLayer.on('tileerror', () => {
+      tileErrorsRef.current += 1;
+      if (!tileLoadedRef.current && tileErrorsRef.current >= 2) {
+        setTileOffline(true);
+      }
+    });
+
+    tileLayer.addTo(map);
 
     const txMarker = L.marker([initialTx.lat, initialTx.lon], {
-      icon: createEndpointIcon('tx'),
+      icon: createEndpointIcon('tx', isDarkRef.current),
       draggable: true,
       keyboard: true,
       title: 'Geser pin Tx (Pemancar)',
     }).addTo(map);
 
     const rxMarker = L.marker([initialRx.lat, initialRx.lon], {
-      icon: createEndpointIcon('rx'),
+      icon: createEndpointIcon('rx', isDarkRef.current),
       draggable: true,
       keyboard: true,
       title: 'Geser pin Rx (Penerima)',
@@ -190,9 +222,9 @@ export function MapLinkPicker({
         [initialRx.lat, initialRx.lon],
       ],
       {
-        color: '#0066cc',
+        color: isDarkRef.current ? '#0a84ff' : '#0066cc',
         weight: 3,
-        opacity: 0.9,
+        opacity: 0.92,
         dashArray: '6 5',
       },
     ).addTo(map);
@@ -242,19 +274,19 @@ export function MapLinkPicker({
     rxMarkerRef.current = rxMarker;
     polylineRef.current = polyline;
 
+    const safeInvalidateSize = () => {
+      if (container.clientWidth > 0 && container.clientHeight > 0) {
+        map.invalidateSize();
+      }
+    };
+
     // Ensure proper tile dimensions after AnimatePresence / layout transitions.
-    const rafId = window.requestAnimationFrame(() => {
-      map.invalidateSize();
-    });
-    const resizeTimer = window.setTimeout(() => {
-      map.invalidateSize();
-    }, 260);
+    const rafId = window.requestAnimationFrame(safeInvalidateSize);
+    const resizeTimer = window.setTimeout(safeInvalidateSize, 260);
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        map.invalidateSize();
-      });
+      resizeObserver = new ResizeObserver(safeInvalidateSize);
       resizeObserver.observe(container);
     }
 
@@ -279,6 +311,15 @@ export function MapLinkPicker({
       [rxPoint.lat, rxPoint.lon],
     ]);
   }, [txPoint.lat, txPoint.lon, rxPoint.lat, rxPoint.lon]);
+
+  // Keep pin and path colors crisp when switching Light / Dark Mode.
+  useEffect(() => {
+    txMarkerRef.current?.setIcon(createEndpointIcon('tx', isDark));
+    rxMarkerRef.current?.setIcon(createEndpointIcon('rx', isDark));
+    polylineRef.current?.setStyle({
+      color: isDark ? '#0a84ff' : '#0066cc',
+    });
+  }, [isDark]);
 
   // Debounced Open-Meteo Geocoding search with AbortController cancellation.
   useEffect(() => {
@@ -453,19 +494,14 @@ export function MapLinkPicker({
       className="surface-card overflow-hidden rounded-2xl"
     >
       {/* Top Toolbar: Heading, Status, Geocoding Search & Map Mode */}
-      <div className="space-y-3 border-b border-border px-4 py-4 sm:px-5">
+      <div className="relative z-20 space-y-3 border-b border-border px-4 py-4 sm:px-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2
-              id="map-link-picker-heading"
-              className="text-base font-semibold tracking-tight text-ink"
-            >
-              Peta Lintasan Tx &amp; Rx Indonesia
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Geser pin pada peta, klik titik baru, atau cari lokasi Indonesia.
-            </p>
-          </div>
+          <h2
+            id="map-link-picker-heading"
+            className="text-base font-semibold tracking-tight text-ink"
+          >
+            Peta Lintasan Tx &amp; Rx Indonesia
+          </h2>
           <div className="shrink-0">{statusBadge}</div>
         </div>
 
@@ -491,7 +527,7 @@ export function MapLinkPicker({
                   setSearchStatus('idle');
                 }
               }}
-              placeholder={`Cari kota/wilayah Indonesia untuk pin ${pinTarget.toUpperCase()}...`}
+              placeholder={`Cari kota Indonesia (pin ${pinTarget.toUpperCase()})`}
               autoComplete="off"
               spellCheck={false}
               className="min-h-[44px] w-full rounded-xl border border-border-control bg-surface-subtle py-2 pr-11 pl-10 text-base text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:bg-surface focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:min-h-[38px] sm:text-sm"
@@ -516,9 +552,9 @@ export function MapLinkPicker({
               searchResults.length > 0 ||
               (searchStatus === 'ready' && searchQuery.trim().length >= 2)) && (
               <div
-                role="listbox"
+                role={searchResults.length > 0 ? 'listbox' : 'status'}
                 aria-label="Hasil pencarian lokasi Indonesia"
-                className="surface-elevated absolute top-full right-0 left-0 z-[1000] mt-1.5 max-h-60 overflow-y-auto rounded-xl p-1.5"
+                className="surface-elevated absolute top-full right-0 left-0 z-30 mt-1.5 max-h-60 overflow-y-auto rounded-xl p-1.5"
               >
                 {searchResults.length > 0 ? (
                   searchResults.map((item) => (
@@ -563,6 +599,7 @@ export function MapLinkPicker({
               value={pinTarget}
               onChange={setPinTarget}
               ariaLabel="Pilih pin yang dipindahkan saat klik peta"
+              semantics="group"
               size="sm"
             />
             <Button
@@ -601,12 +638,24 @@ export function MapLinkPicker({
       </div>
 
       {/* Interactive Leaflet Map Container */}
-      <div className="relative z-0 h-[340px] w-full bg-canvas sm:h-[400px]">
+      <div className="relative z-0 h-[340px] w-full bg-[#e8eef4] sm:h-[400px] dark:bg-[#141820]">
         <div
           ref={mapContainerRef}
           aria-label="Peta interaktif penempatan titik pemancar Tx dan penerima Rx"
           className="h-full w-full"
         />
+        {tileOffline && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-3 left-14 z-[450] inline-flex items-center gap-1.5 rounded-full bg-amber-50/82 px-3 py-1 text-[11px] font-medium text-status-warning-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_4px_14px_-4px_rgba(217,119,6,0.34)] backdrop-blur-md dark:bg-[#2a1f0a]/80 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_4px_14px_-4px_rgba(0,0,0,0.55)]"
+          >
+            <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Mode Offline: tile peta tidak tersedia, pin &amp; garis geodesik
+              tetap aktif
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Geodesic Telemetry Readout Strip */}

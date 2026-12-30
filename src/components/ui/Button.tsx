@@ -12,13 +12,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'border border-transparent bg-accent-fill text-white hover:bg-accent-fill-hover active:bg-accent-fill-active disabled:border-border disabled:bg-disabled-bg disabled:text-disabled-ink',
+    'border border-white/25 bg-accent-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_6px_rgba(0,98,214,0.28),0_10px_20px_-8px_rgba(0,98,214,0.45)] hover:bg-accent-fill-hover active:bg-accent-fill-active disabled:border-transparent disabled:bg-disabled-bg disabled:text-disabled-ink disabled:shadow-none',
   secondary:
-    'border border-border-strong bg-surface text-ink hover:bg-surface-subtle active:border-border-control active:bg-canvas disabled:border-border disabled:bg-disabled-bg disabled:text-disabled-ink',
+    'surface-control text-ink hover:bg-white/95 dark:hover:bg-white/[0.16] active:opacity-90 disabled:border-transparent disabled:bg-disabled-bg disabled:text-disabled-ink disabled:shadow-none',
   ghost:
-    'border border-transparent bg-transparent text-ink-muted hover:bg-black/5 hover:text-ink active:bg-black/10 dark:hover:bg-white/10 dark:active:bg-white/15 disabled:bg-transparent disabled:text-disabled-ink',
+    'border border-transparent bg-transparent text-ink-muted hover:bg-white/50 hover:text-ink active:bg-white/70 dark:hover:bg-white/10 dark:active:bg-white/15 disabled:bg-transparent disabled:text-disabled-ink',
   danger:
-    'border border-transparent bg-red-600 text-white hover:bg-red-700 active:bg-red-800 disabled:border-border disabled:bg-disabled-bg disabled:text-disabled-ink',
+    'border border-white/20 bg-red-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_8px_rgba(220,38,38,0.28)] hover:bg-red-700 active:bg-red-800 disabled:border-transparent disabled:bg-disabled-bg disabled:text-disabled-ink disabled:shadow-none',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -40,7 +40,7 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={`inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background-color,border-color,transform,box-shadow] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
       {...rest}
     >
       {children}
