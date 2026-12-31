@@ -29,6 +29,15 @@ dist-ssr
 .env.*
 !.env.example
 
+# Internal planning & session notes
+docs/HANDOFF_*.md
+docs/MEMORY.md
+docs/PRD.md
+docs/PREFERENCES.md
+docs/TASKS.md
+docs/DESIGN_SYSTEM.md
+spectrum-id-portfolio.pdf
+
 # Local media & temp files
 screenshots_*/
 *.mp4
